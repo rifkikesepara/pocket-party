@@ -77,6 +77,7 @@ func _ready() -> void:
 	start_button.pressed.connect(_on_start_button_pressed)
 	menu_button.accessibility_name = "Lobiden ayrıl"
 	PartyBackButton.style(menu_button)
+	(menu_button.get_parent() as Control).custom_minimum_size.y = 64
 	menu_button.pressed.connect(func() -> void: leave_lobby_requested.emit())
 	menu_button.visible = show_menu_button or lobby_tag != 0
 	get_viewport().size_changed.connect(_apply_safe_area)
@@ -407,19 +408,4 @@ func _refresh_ui() -> void:
 		hint_label.text = "Eğ veya sürükle · WASD / Ok tuşları"
 
 func _apply_safe_area() -> void:
-	if not OS.has_feature("mobile"):
-		return
-	var safe: Rect2i = DisplayServer.get_display_safe_area()
-	var win_size: Vector2i = DisplayServer.window_get_size()
-	if not safe.has_area() or win_size.x <= 0 or win_size.y <= 0:
-		return
-	var vp_size: Vector2 = get_viewport_rect().size
-	var ratio: Vector2 = vp_size / Vector2(win_size)
-	var trailing: Vector2i = win_size - safe.end
-	main_margin.add_theme_constant_override("margin_left", maxi(20, roundi(safe.position.x * ratio.x) + 14))
-	main_margin.add_theme_constant_override("margin_top", maxi(24, roundi(safe.position.y * ratio.y) + 14))
-	main_margin.add_theme_constant_override("margin_right", maxi(20, roundi(trailing.x * ratio.x) + 14))
-	main_margin.add_theme_constant_override("margin_bottom", maxi(24, roundi(trailing.y * ratio.y) + 14))
-
-
-
+	PartyPageMargins.apply(main_margin)

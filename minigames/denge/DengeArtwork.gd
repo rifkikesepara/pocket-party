@@ -18,11 +18,14 @@ var is_fallen: bool = false
 var danger_ratio: float = 0.0
 var prefer_reduced_motion: bool = false
 
+var _trail: Array[Vector2] = []
+var _sample_time := 0.0
 var _shake_time: float = 0.0
 
 func reset_motion() -> void:
 	local_ball = Vector2.ZERO
 	peer_balls.clear()
+	_trail.clear()
 	tilt_vec = Vector2.ZERO
 	wind_vec = Vector2.ZERO
 	is_fallen = false
@@ -37,6 +40,15 @@ func play_fall() -> void:
 	queue_redraw()
 
 func _process(delta: float) -> void:
+	if is_active and not is_countdown and not is_fallen and not prefer_reduced_motion and danger_ratio > 0.52:
+		_sample_time -= delta
+		if _sample_time <= 0:
+			_sample_time = 0.032
+			_trail.append(local_ball)
+			if _trail.size() > 7:
+				_trail.pop_front()
+	else:
+		_trail.clear()
 	if _shake_time > 0.0:
 		_shake_time = maxf(0.0, _shake_time - delta)
 		queue_redraw()
@@ -80,6 +92,9 @@ func _draw() -> void:
 	# Local player ball
 	var ball_radius: float = 18.0
 	var local_px: Vector2 = center + local_ball * (radius - ball_radius)
+	for i in range(_trail.size()):
+		var weight := float(i+1)/8.0
+		draw_circle(center+_trail[i]*(radius-ball_radius),3+weight*9,Color(CORAL,0.07+weight*0.22),true,-1,true)
 	var ball_color: Color = CORAL if is_fallen or danger_ratio > 0.72 else ROYAL
 	draw_circle(local_px + Vector2(0.0, 4.0), ball_radius, Color(0.063, 0.082, 0.424, 0.25))
 	draw_circle(local_px, ball_radius, ball_color)

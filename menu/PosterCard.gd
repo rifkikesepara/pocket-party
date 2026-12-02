@@ -8,4 +8,4 @@ func _ready() -> void:
 
 func _place_pivot() -> void:
 	pivot_offset = size * 0.5
-	rotation_degrees = angle_degrees
+	rotation_degrees = 0.0

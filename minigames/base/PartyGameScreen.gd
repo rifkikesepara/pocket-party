@@ -55,6 +55,7 @@ func _make_screen(title: String, accent: Color) -> void:
 	scroll.add_child(body)
 
 	var header: HBoxContainer = HBoxContainer.new()
+	header.custom_minimum_size.y = 64
 	header.add_theme_constant_override("separation", 14)
 	body.add_child(header)
 	var back: Button = _button("‹", CREAM, 29)
@@ -173,18 +174,7 @@ func _show_scores(scores: Array[int]) -> void:
 		(score_row.get_child(index).get_child(1) as Label).text = str(scores[ids[index]])
 
 func _safe_area() -> void:
-	var insets: Vector4 = Vector4.ZERO
-	if OS.has_feature("mobile"):
-		var safe: Rect2i = DisplayServer.get_display_safe_area()
-		var window: Vector2i = DisplayServer.window_get_size()
-		if safe.has_area() and window.x > 0 and window.y > 0:
-			var factor: Vector2 = get_viewport_rect().size / Vector2(window)
-			var end: Vector2 = Vector2(window - safe.end) * factor
-			insets = Vector4(safe.position.x * factor.x, safe.position.y * factor.y, end.x, end.y)
-			insets.w = maxf(insets.w, DisplayServer.virtual_keyboard_get_height() * factor.y)
-	var edges: Array[String] = ["left", "top", "right", "bottom"]
-	for index: int in range(4):
-		_margin.add_theme_constant_override("margin_" + edges[index], 18 + roundi(insets[index]))
+	PartyPageMargins.apply(_margin,640,DisplayServer.virtual_keyboard_get_height() if OS.has_feature("mobile") else 0)
 
 func _sync_keyboard_inset() -> void:
 	if OS.has_feature("mobile"):

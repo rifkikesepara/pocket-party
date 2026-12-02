@@ -20,7 +20,7 @@ var _times: Array[int] = [NO_RESULT, NO_RESULT, NO_RESULT, NO_RESULT]
 var _set: Array[bool] = [false, false, false, false]
 var _start_button: Button
 var _flip_button: Button
-var _phone: Label
+var _phone: Control
 var _result_pending: bool
 var _acknowledged: int
 var _result_winner: int = 255
@@ -32,8 +32,9 @@ func _ready() -> void:
 	if roster.is_empty():
 		roster = {0: "Oyuncu 1", 1: "Oyuncu 2"}
 	_make_screen("ÇEVİR", PEACH)
-	_phone = _label("↻", 100, INK, true)
-	_phone.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_phone = preload("res://menu/PartyMenuArt.gd").new()
+	_phone.set("artwork",5)
+	_phone.custom_minimum_size.y = 96
 	stage_content.add_child(_phone)
 	stage_content.move_child(_phone, 0)
 	_start_button = _button("Turu başlat →", GOLD, 28)
@@ -86,7 +87,8 @@ func _begin(seed_value: int, wait_ms: int) -> void:
 		_match_finished = false
 		_scores = [0, 0, 0, 0]
 		_show_scores(_scores)
-	_phone.text = "◷"
+	_phone.rotation = 0
+	_phone.modulate = Color.WHITE
 	_set_stage("BEKLE…", "Telefonu ekranı sana bakacak şekilde tut.", PEACH)
 
 func _process(delta: float) -> void:
@@ -100,7 +102,10 @@ func _process(delta: float) -> void:
 	var local: int = PartyNetworkBridge.local_player_id
 	if not _cue_shown and _elapsed >= _cue_after and not _set[local]:
 		_cue_shown = true
-		_phone.text = "↻"
+		if not PartyAudio.reduced_motion:
+			_phone.pivot_offset = _phone.size * 0.5
+			var turn := create_tween()
+			turn.tween_property(_phone,"rotation",PI,0.36).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 		_set_stage("ŞİMDİ ÇEVİR!", "Yüzüstü çevir, sonra ekranı tekrar sana döndür.", MINT)
 		PartyAudio.play("ready")
 	timer_bar.value = clampf((_cue_after + WINDOW - _elapsed) / (_cue_after + WINDOW), 0.0, 1.0)
@@ -127,7 +132,7 @@ func _on_flipped(face_down: bool) -> void:
 		return
 	if face_down:
 		_turned = true
-		_phone.text = "✓"
+		_phone.modulate = MINT
 	elif _turned:
 		_record(clampi(roundi((_elapsed - _cue_after) * 1000.0), 0, roundi(WINDOW * 1000.0)))
 
@@ -210,7 +215,7 @@ func _show_result(winner: int) -> void:
 	_show_scores(_scores)
 	timer_bar.hide()
 	_flip_button.hide()
-	_phone.text = "◆" if winner != 255 else "≈"
+	_phone.modulate = CREAM
 	var title: String = "BERABERE" if winner == 255 else ("%s KAZANDI" % roster.get(winner, "Oyuncu"))
 	var subtitle: String = "Skor tablosu açılıyor…" if party_mode else "5 puana ilk ulaşan maçı alır."
 	if _match_finished:

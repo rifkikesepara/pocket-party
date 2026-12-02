@@ -3,11 +3,13 @@ extends RefCounted
 
 enum Phase { IDLE, GAME, BOARD, COMPLETE }
 
-const GAME_NAMES: Array[String] = ["Dinamit", "Denge", "Çevir", "Kim Bilir?"]
+const GAME_NAMES: Array[String] = ["Dinamit", "Denge", "Çevir", "Kim Bilir?", "Yay Meydanı"]
 const CATEGORY_NAMES: Array[String] = ["Kültür", "Sinema", "Bilim", "Spor", "Tarih"]
 const NO_WINNER: int = 15
 
 var playlist: Array[int] = [1, 4, 2]
+var order: Array[int] = []
+var team_archery := false
 var round_setting: int = 3
 var plan_revision: int = 1
 var categories: int = 31
@@ -23,7 +25,8 @@ func total_rounds() -> int:
 	return maxi(round_setting, playlist.size())
 
 func game_for_round(number: int) -> int:
-	return playlist[posmod(number - 1, playlist.size())] if not playlist.is_empty() else 1
+	var games := order if phase != Phase.IDLE and not order.is_empty() else playlist
+	return games[posmod(number-1,games.size())] if not games.is_empty() else 1
 
 func current_game() -> int:
 	return game_for_round(round_index)
@@ -31,8 +34,17 @@ func current_game() -> int:
 func is_multi_round() -> bool:
 	return total_rounds() > 1
 
-func begin(next_epoch: int) -> void:
+func begin(next_epoch: int, room_seed: int = 0) -> void:
 	epoch = next_epoch
+	order.assign(playlist)
+	order.sort()
+	var random := RandomNumberGenerator.new()
+	random.seed = hash(Vector2i(room_seed,next_epoch))
+	for i in range(order.size()-1,0,-1):
+		var j := random.randi_range(0,i)
+		var swap := order[i]
+		order[i] = order[j]
+		order[j] = swap
 	round_index = 1
 	phase = Phase.GAME
 	winner = NO_WINNER
@@ -44,6 +56,8 @@ func complete_round(player: int, roster_mask: int) -> bool:
 	winner = player if player in range(4) and (roster_mask & (1 << player)) != 0 else NO_WINNER
 	if winner != NO_WINNER:
 		scores[winner] += 1
+		if team_archery and current_game() == 5 and roster_mask == 15:
+			scores[(winner+2)%4] += 1
 	phase = Phase.COMPLETE if round_index >= total_rounds() else Phase.BOARD
 	return true
 
@@ -57,8 +71,15 @@ func advance() -> bool:
 
 func encode_plan() -> int:
 	var wire: int = (round_setting << 12) | (categories << 15) | (difficulty << 20) | (plan_revision << 24)
-	for idx: int in range(playlist.size()):
-		wire |= playlist[idx] << (idx * 3)
+	var idx := 0
+	for id in playlist:
+		if id == 5:
+			wire |= 1 << 23
+		else:
+			wire |= id << (idx*3)
+			idx += 1
+	if team_archery:
+		wire |= 1 << 22
 	return wire
 
 func set_plan(wire: int) -> bool:
@@ -75,6 +96,9 @@ func set_plan(wire: int) -> bool:
 	var level: int = (wire >> 20) & 3
 	if rounds not in [1, 3, 5] or topics == 0:
 		return false
+	if wire & (1 << 23):
+		selection.append(5)
+	team_archery = (wire & (1 << 22)) != 0
 	playlist = selection
 	round_setting = rounds
 	categories = topics

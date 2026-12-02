@@ -14,6 +14,7 @@ var _counting_down: bool = true
 var _has_state: bool
 var _finished: bool
 var _pending_pass: bool
+var _fuse_window := MAX_FUSE
 var _remaining: float
 var _send_in: float
 var _arena: DinamitArtwork
@@ -65,10 +66,10 @@ func _process(delta: float) -> void:
 		_turn_status.text = "Hazırlan · %d sn" % seconds if _counting_down else "Fitil  ·  %d sn" % seconds
 		update_timer_tick(_remaining, 3 if _counting_down else 5)
 		_arena.countdown = seconds if _counting_down else 0
-		_arena.fuse_fraction = _remaining / MAX_FUSE
+		_arena.fuse_fraction = clampf(_remaining / _fuse_window, 0.0, 1.0)
 		_arena.danger = 1.0 - clampf(_remaining / 5.0, 0.0, 1.0) if not _counting_down else 0.0
 		_arena.queue_redraw()
-		timer_bar.value = _remaining / (COUNTDOWN if _counting_down else MAX_FUSE)
+		timer_bar.value = _remaining / (COUNTDOWN if _counting_down else _fuse_window)
 		if host and _remaining == 0.0:
 			_next_phase()
 	_send_in -= delta
@@ -83,7 +84,8 @@ func _next_phase() -> void:
 	_sequence = (_sequence + 1) & 255
 	if _counting_down:
 		_counting_down = false
-		_remaining = randf_range(MIN_FUSE, MAX_FUSE)
+		_fuse_window = randf_range(MIN_FUSE, MAX_FUSE)
+		_remaining = _fuse_window
 		PartyAudio.play("ready")
 	else:
 		_eliminated = _holder
@@ -165,6 +167,8 @@ func _on_network_packet(sender: int, target: int, p_game: int, _heading: int, se
 	_pending_pass = false
 	_alive = marker & 15
 	_holder = (marker >> 4) & 3
+	if (first or _counting_down) and (marker & 64) == 0:
+		_fuse_window = maxf(0.1, clock)
 	_counting_down = (marker & 64) != 0
 	_finished = (marker & 128) != 0
 	_remaining = clock
@@ -205,3 +209,4 @@ func _update_turn() -> void:
 		_set_stage("ELENDİN", "%s dinamiti tutuyor · %d oyuncu kaldı" % [roster[_holder], count], CREAM)
 	else:
 		_set_stage("%s TUTUYOR" % roster[_holder], "Pas sırası sana gelebilir.", PEACH)
+

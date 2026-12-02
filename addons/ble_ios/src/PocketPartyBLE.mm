@@ -23,10 +23,15 @@ static NSString *const kPocketPartyCharUUID = @"A7C30002-5A2B-4C9E-9D1A-8F000000
 @property (nonatomic, strong) dispatch_queue_t bleQueue;
 @property (nonatomic, assign) BOOL isStarted;
 @property (nonatomic, assign) BOOL photoPickerBusy;
+@property (nonatomic, assign) BOOL awaitingRadio;
+@property (nonatomic, assign) NSUInteger generation;
+@property (nonatomic, strong) NSMutableDictionary<NSUUID *, NSMutableArray<NSData *> *> *pendingWrites;
+@property (nonatomic, strong) NSMutableDictionary<NSUUID *, NSMutableArray<NSData *> *> *pendingNotifications;
 
 - (instancetype)initWithOwner:(godot::PocketPartyBLE *)owner;
 - (void)start;
 - (void)stop;
+- (void)prepare;
 - (void)broadcastPacket:(NSData *)data;
 - (void)pickAvatarPhoto;
 - (void)finishAvatarPhoto:(NSData *)data failed:(BOOL)failed;
@@ -41,6 +46,8 @@ static NSString *const kPocketPartyCharUUID = @"A7C30002-5A2B-4C9E-9D1A-8F000000
 		_cppOwner = owner;
 		_discoveredPeripherals = [NSMutableDictionary dictionary];
 		_remoteCharacteristics = [NSMutableDictionary dictionary];
+		_pendingWrites = [NSMutableDictionary dictionary];
+		_pendingNotifications = [NSMutableDictionary dictionary];
 		_bleQueue = dispatch_queue_create("com.pocketparty.ble", DISPATCH_QUEUE_SERIAL);
 		_isStarted = NO;
 	}
@@ -56,6 +63,33 @@ static NSString *const kPocketPartyCharUUID = @"A7C30002-5A2B-4C9E-9D1A-8F000000
 	_peripheralManager = [[CBPeripheralManager alloc] initWithDelegate:self queue:_bleQueue];
 }
 
+- (void)finishRadio:(NSString *)reason {
+	if (!_awaitingRadio) return;
+	_awaitingRadio = NO;
+	if (_cppOwner) _cppOwner->call_deferred("_emit_ready", godot::String(reason.UTF8String));
+	if (reason.length) [self stop];
+}
+
+- (void)prepare {
+	dispatch_async(_bleQueue, ^{
+		self.awaitingRadio = YES;
+		NSUInteger generation = ++self.generation;
+		if (self.peripheralManager.isAdvertising && self.centralManager.isScanning) {
+			[self finishRadio:@""];
+			return;
+		}
+		[self start];
+		dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 25 * NSEC_PER_SEC), self.bleQueue, ^{
+			if (self.generation == generation) [self finishRadio:@"Bluetooth hazır olmadı. İzin verdikten sonra tekrar dene."];
+		});
+	});
+}
+
+- (void)checkState:(CBManagerState)state {
+	if (state == CBManagerStateUnauthorized) [self finishRadio:@"Ayarlar’dan Pocket Party için Bluetooth iznini aç."];
+	else if (state == CBManagerStatePoweredOff) [self finishRadio:@"Bluetooth kapalı. Açıp tekrar dene."];
+	else if (state == CBManagerStateUnsupported) [self finishRadio:@"Bu cihaz Bluetooth lobi bağlantısını desteklemiyor."];
+}
 - (void)stop {
 	if (!_isStarted) {
 		return;
@@ -68,41 +102,57 @@ static NSString *const kPocketPartyCharUUID = @"A7C30002-5A2B-4C9E-9D1A-8F000000
 	}
 	[_discoveredPeripherals removeAllObjects];
 	[_remoteCharacteristics removeAllObjects];
+	[_pendingWrites removeAllObjects];
+	[_pendingNotifications removeAllObjects];
+	_localCharacteristic = nil;
 }
 
-- (void)broadcastPacket:(NSData *)data {
-	const NSUInteger frameSize = 16;
-	if (!data.length || data.length % frameSize != 0) {
-		return;
+- (void)queue:(NSData *)data batch:(NSUInteger)batch into:(NSMutableArray<NSData *> *)queue {
+	for (NSUInteger i = 0; i < data.length; i += batch) {
+		if (queue.count >= 96) [queue removeObjectAtIndex:0];
+		[queue addObject:[data subdataWithRange:NSMakeRange(i, MIN(batch, data.length-i))]];
 	}
-	dispatch_async(_bleQueue, ^{
-		if (self.localCharacteristic && self.peripheralManager.state == CBManagerStatePoweredOn) {
-			for (CBCentral *central in self.localCharacteristic.subscribedCentrals) {
-				NSUInteger batch = MAX(frameSize, central.maximumUpdateValueLength / frameSize * frameSize);
-				for (NSUInteger offset = 0; offset < data.length; offset += batch) {
-					NSData *part = [data subdataWithRange:NSMakeRange(offset, MIN(batch, data.length - offset))];
-					if (![self.peripheralManager updateValue:part forCharacteristic:self.localCharacteristic onSubscribedCentrals:@[central]]) {
-						break;
-					}
-				}
-			}
+}
+- (void)drainWrites:(CBPeripheral *)peer {
+	NSMutableArray *queue = _pendingWrites[peer.identifier];
+	CBCharacteristic *ch = _remoteCharacteristics[peer.identifier];
+	while (queue.count && ch && peer.canSendWriteWithoutResponse) {
+		[peer writeValue:queue.firstObject forCharacteristic:ch type:CBCharacteristicWriteWithoutResponse];
+		[queue removeObjectAtIndex:0];
+	}
+}
+- (void)peripheralIsReadyToSendWriteWithoutResponse:(CBPeripheral *)peer {
+	[self drainWrites:peer];
+}
+- (void)drainNotifications {
+	for (CBCentral *peer in _localCharacteristic.subscribedCentrals) {
+		NSMutableArray *queue = _pendingNotifications[peer.identifier];
+		while (queue.count) {
+			if (![_peripheralManager updateValue:queue.firstObject forCharacteristic:_localCharacteristic onSubscribedCentrals:@[peer]]) return;
+			[queue removeObjectAtIndex:0];
 		}
-		for (NSUUID *uuid in self.remoteCharacteristics) {
-			CBPeripheral *peripheral = self.discoveredPeripherals[uuid];
-			CBCharacteristic *ch = self.remoteCharacteristics[uuid];
-			if (!peripheral || !ch || peripheral.state != CBPeripheralStateConnected) {
-				continue;
-			}
-			CBCharacteristicWriteType type = (ch.properties & CBCharacteristicPropertyWriteWithoutResponse)
-				? CBCharacteristicWriteWithoutResponse : CBCharacteristicWriteWithResponse;
-			NSUInteger batch = MAX(frameSize, [peripheral maximumWriteValueLengthForType:type] / frameSize * frameSize);
-			for (NSUInteger offset = 0; offset < data.length; offset += batch) {
-				if (type == CBCharacteristicWriteWithoutResponse && !peripheral.canSendWriteWithoutResponse) {
-					break;
-				}
-				NSData *part = [data subdataWithRange:NSMakeRange(offset, MIN(batch, data.length - offset))];
-				[peripheral writeValue:part forCharacteristic:ch type:type];
-			}
+	}
+}
+- (void)peripheralManagerIsReadyToUpdateSubscribers:(CBPeripheralManager *)manager {
+	[self drainNotifications];
+}
+- (void)peripheralManager:(CBPeripheralManager *)manager central:(CBCentral *)central didUnsubscribeFromCharacteristic:(CBCharacteristic *)ch {
+	[_pendingNotifications removeObjectForKey:central.identifier];
+}
+- (void)broadcastPacket:(NSData *)data {
+	if (!data.length || data.length % 16) return;
+	dispatch_async(_bleQueue, ^{
+		for (CBCentral *peer in self.localCharacteristic.subscribedCentrals) {
+			if (!self.pendingNotifications[peer.identifier]) self.pendingNotifications[peer.identifier] = [NSMutableArray array];
+			[self queue:data batch:MAX(16,peer.maximumUpdateValueLength/16*16) into:self.pendingNotifications[peer.identifier]];
+		}
+		[self drainNotifications];
+		for (NSUUID *key in self.remoteCharacteristics) {
+			CBPeripheral *peer = self.discoveredPeripherals[key];
+			if (!peer || peer.state != CBPeripheralStateConnected) continue;
+			if (!self.pendingWrites[key]) self.pendingWrites[key] = [NSMutableArray array];
+			[self queue:data batch:MAX(16,[peer maximumWriteValueLengthForType:CBCharacteristicWriteWithoutResponse]/16*16) into:self.pendingWrites[key]];
+			[self drainWrites:peer];
 		}
 	});
 }
@@ -213,10 +263,12 @@ static NSString *const kPocketPartyCharUUID = @"A7C30002-5A2B-4C9E-9D1A-8F000000
 #pragma mark - CBCentralManagerDelegate
 
 - (void)centralManagerDidUpdateState:(CBCentralManager *)central {
+	[self checkState:central.state];
 	if (central.state == CBManagerStatePoweredOn && _isStarted) {
 		CBUUID *serviceUUID = [CBUUID UUIDWithString:kPocketPartyServiceUUID];
 		[central scanForPeripheralsWithServices:@[serviceUUID]
-										options:@{CBCentralManagerScanOptionAllowDuplicatesKey: @NO}];
+										options:@{CBCentralManagerScanOptionAllowDuplicatesKey: @YES}];
+		if (_peripheralManager.isAdvertising) [self finishRadio:@""];
 	}
 }
 
@@ -245,9 +297,15 @@ static NSString *const kPocketPartyCharUUID = @"A7C30002-5A2B-4C9E-9D1A-8F000000
 }
 
 - (void)centralManager:(CBCentralManager *)central
+didFailToConnectPeripheral:(CBPeripheral *)peripheral error:(NSError *)error {
+	[_discoveredPeripherals removeObjectForKey:peripheral.identifier];
+}
+
+- (void)centralManager:(CBCentralManager *)central
 didDisconnectPeripheral:(CBPeripheral *)peripheral
 				 error:(NSError *)error {
 	NSUUID *uuid = peripheral.identifier;
+	[_pendingWrites removeObjectForKey:uuid];
 	[_remoteCharacteristics removeObjectForKey:uuid];
 	[_discoveredPeripherals removeObjectForKey:uuid];
 	if (_isStarted && central.state == CBManagerStatePoweredOn) {
@@ -297,6 +355,7 @@ didUpdateValueForCharacteristic:(CBCharacteristic *)characteristic
 #pragma mark - CBPeripheralManagerDelegate
 
 - (void)peripheralManagerDidUpdateState:(CBPeripheralManager *)peripheral {
+	[self checkState:peripheral.state];
 	if (peripheral.state != CBManagerStatePoweredOn || !_isStarted) {
 		return;
 	}
@@ -322,9 +381,13 @@ didUpdateValueForCharacteristic:(CBCharacteristic *)characteristic
 	}
 	CBUUID *serviceUUID = [CBUUID UUIDWithString:kPocketPartyServiceUUID];
 	[peripheral startAdvertising:@{
-		CBAdvertisementDataServiceUUIDsKey: @[serviceUUID],
-		CBAdvertisementDataLocalNameKey: @"PocketParty"
+		CBAdvertisementDataServiceUUIDsKey: @[serviceUUID]
 	}];
+}
+
+- (void)peripheralManagerDidStartAdvertising:(CBPeripheralManager *)peripheral error:(NSError *)error {
+	if (error) [self finishRadio:@"Bluetooth lobi yayını başlatılamadı."];
+	else if (_centralManager.isScanning) [self finishRadio:@""];
 }
 
 - (void)peripheralManager:(CBPeripheralManager *)peripheral
@@ -369,6 +432,9 @@ PocketPartyBLE::~PocketPartyBLE() {
 }
 
 void PocketPartyBLE::_bind_methods() {
+	ClassDB::bind_method(D_METHOD("prepare_ble"), &PocketPartyBLE::prepare_ble);
+	ClassDB::bind_method(D_METHOD("_emit_ready","message"), &PocketPartyBLE::_emit_ready);
+	ADD_SIGNAL(MethodInfo("ble_ready", PropertyInfo(Variant::STRING,"message")));
 	ClassDB::bind_method(D_METHOD("start_ble"), &PocketPartyBLE::start_ble);
 	ClassDB::bind_method(D_METHOD("stop_ble"), &PocketPartyBLE::stop_ble);
 	ClassDB::bind_method(D_METHOD("send_ble_packet", "packet"), &PocketPartyBLE::send_ble_packet);
@@ -387,6 +453,13 @@ void PocketPartyBLE::_bind_methods() {
 			PropertyInfo(Variant::INT, "rssi")));
 }
 
+void PocketPartyBLE::prepare_ble() {
+	PPBLEManager *mgr = (__bridge PPBLEManager *)ble_delegate;
+	[mgr prepare];
+}
+void PocketPartyBLE::_emit_ready(const String &message) {
+	emit_signal("ble_ready", message);
+}
 void PocketPartyBLE::start_ble() {
 	if (ble_delegate) {
 		PPBLEManager *mgr = (__bridge PPBLEManager *)ble_delegate;
@@ -397,7 +470,7 @@ void PocketPartyBLE::start_ble() {
 void PocketPartyBLE::stop_ble() {
 	if (ble_delegate) {
 		PPBLEManager *mgr = (__bridge PPBLEManager *)ble_delegate;
-		[mgr stop];
+		dispatch_sync(mgr.bleQueue, ^{ [mgr stop]; });
 	}
 }
 

@@ -23,6 +23,8 @@ public:
 	~PocketPartyBLE();
 
 	void start_ble();
+	void prepare_ble();
+	void _emit_ready(const String &message);
 	void stop_ble();
 	void send_ble_packet(const PackedByteArray &p_packet);
 	void pick_avatar_photo();

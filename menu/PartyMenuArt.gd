@@ -6,6 +6,7 @@ const CREAM: Color = Color("fff6df")
 const PEACH: Color = Color("ffac80")
 const MONOGRAM: Texture2D = preload("res://assets/branding/pp-monogram.svg")
 const WORDMARK: Texture2D = preload("res://assets/branding/pp-wordmark.svg")
+const UPRIGHT: Font = preload("res://assets/fonts/BarlowCondensed-ExtraBold.ttf")
 const DISPLAY: Font = preload("res://assets/fonts/BarlowCondensed-BlackItalic.ttf")
 
 @export_enum("Home", "Ribbon", "Background", "Dynamite", "Balance", "Flip", "Quiz") var artwork: int = 0
@@ -34,7 +35,7 @@ func _draw() -> void:
 		0: _home()
 		1: _ribbon()
 		2: _background()
-		3, 4, 5, 6:
+		3, 4, 5, 6, 7:
 			var factor: float = minf(size.x / 140.0, size.y / 140.0)
 			draw_set_transform(size * 0.5, -0.12, Vector2.ONE * factor)
 			match artwork:
@@ -42,6 +43,9 @@ func _draw() -> void:
 				4: _balance()
 				5: _phone(Vector2.ZERO, 0.29, 0.65)
 				6: _quiz()
+				7:
+					for radius in [43,32,20,8]:
+						draw_circle(Vector2.ZERO,radius,INK if radius in [43,20] else PEACH,true,-1,true)
 			draw_set_transform(Vector2.ZERO)
 
 func _background() -> void:
@@ -61,27 +65,16 @@ func _home() -> void:
 func _ribbon() -> void:
 	if size.x < 32.0 or size.y < 20.0:
 		return
-	var two_lines: bool = poster_title.contains("\n")
-	var original_height: float = 142.0 if two_lines else 100.0
-	var factor: float = minf(size.x / 376.0, size.y / original_height)
-	var width: float = size.x / maxf(factor, 0.01)
-	var bottom: float = 118.0 if two_lines else 73.0
-	var y: float = (size.y - original_height * factor) * 0.5
-	draw_set_transform(Vector2(0, y), 0.0, Vector2.ONE * factor)
-	draw_colored_polygon(PackedVector2Array([
-		Vector2(53, 37), Vector2(width - 2, 3), Vector2(width - 2, bottom),
-		Vector2(14, bottom + 24), Vector2(99, bottom - 3)
-	]), PEACH if peach_ribbon else CREAM)
-	var baseline: float = 60.0
-	for word: String in poster_title.split("\n"):
-		var font_size: int = 52 if two_lines else 50
-		var text_width: float = DISPLAY.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-		if text_width > width - 95:
-			font_size = int(font_size * (width - 95) / text_width)
-			text_width = DISPLAY.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-		draw_string(DISPLAY, Vector2(width - 17 - text_width, baseline), word, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, INK)
-		baseline += 48.0
-	draw_set_transform(Vector2.ZERO)
+	var paint := PEACH if peach_ribbon else CREAM
+	var h := minf(46,size.y-6)
+	var top := (size.y-h)*0.5
+	draw_colored_polygon(PackedVector2Array([Vector2(0,top),Vector2(size.x,top),Vector2(size.x,top+h),Vector2(0,top+h),Vector2(13,top+h*0.5)]),paint)
+	var word := poster_title.replace("\n"," ")
+	var points := 33
+	while points > 16 and UPRIGHT.get_string_size(word,HORIZONTAL_ALIGNMENT_LEFT,-1,points).x > size.x-36:
+		points -= 1
+	var baseline := (size.y-UPRIGHT.get_height(points))*0.5+UPRIGHT.get_ascent(points)
+	draw_string(UPRIGHT,Vector2(16,baseline),word,HORIZONTAL_ALIGNMENT_CENTER,size.x-32,points,INK)
 
 
 func _box(rect: Rect2, color: Color, radius: int, border: int = 0, edge: Color = INK) -> void:

@@ -84,6 +84,10 @@ jobs:
       - name: Export Xcode Project
         run: |
           mkdir -p build/ios
+          touch build/.gdignore
+          if [ -d addons/ble_ios/godot-cpp ]; then touch addons/ble_ios/godot-cpp/.gdignore; fi
+          "$GODOT_BIN" --headless --editor --path . --import
+          grep -Fq "PocketPartyBLE.gdextension" .godot/extension_list.cfg
           "$GODOT_BIN" --headless --path . --export-release "iOS" build/ios/PocketParty.xcodeproj
 
       - name: Add Bluetooth Privacy Descriptions to Info.plist

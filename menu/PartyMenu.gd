@@ -5,7 +5,7 @@ const GROUP_DINAMIT_SCENE: PackedScene = preload("res://minigames/dinamit/MasaDi
 const DENGE_SCENE: PackedScene = preload("res://minigames/denge/Denge.tscn")
 const CEVIR_SCENE: PackedScene = preload("res://minigames/cevir/Cevir.tscn")
 const QUIZ_SCENE: PackedScene = preload("res://minigames/kim_bilir/KimBilir.tscn")
-const GAME_NAMES: Array[String] = ["DİNAMİT", "DENGE", "ÇEVİR", "KİM BİLİR?"]
+const GAME_NAMES: Array[String] = ["DİNAMİT", "DENGE", "ÇEVİR", "KİM BİLİR?", "YAY MEYDANI"]
 
 const FACE_NAMES: Array[String] = ["Neşeli", "Gülen", "Şaşkın", "Meraklı", "Kedi", "Bıyıklı", "Şapşal", "Uzaylı"]
 const COLOR_NAMES: Array[String] = ["Bal", "Nane", "Leylak", "Çilek", "Gök", "Şeftali"]
@@ -65,7 +65,11 @@ var _keyboard_height: int = 0
 var _selected_card_style: StyleBox
 var _unselected_card_style: StyleBox
 var _scroll_pages: Dictionary[Control, ScrollContainer] = {}
-var _extra_seats: Array[HBoxContainer] = []
+var table := LobbyTable.new()
+var _game_grid := GridContainer.new()
+var _icons := HBoxContainer.new()
+var _last_playlist: Array[int] = []
+var _had_partner := false
 var _room_profile: Button
 var _return_to_room: bool = false
 var _game_cards: Array[Button] = []
@@ -75,6 +79,8 @@ var _room_plan: Label
 var _round_setting: Button
 var _difficulty_setting: Button
 var _topic_rows: VBoxContainer
+var _quiz_dialog := PopupPanel.new()
+var _team_button: Button
 var _quiz_settings: Button
 var _topic_buttons: Array[CheckButton] = []
 var _setup_done: Button
@@ -85,6 +91,7 @@ func _ready() -> void:
 	PartyAudio.reduced_motion = _profile.reduced_motion
 	PartyAudio.begin_music()
 	_prepare_layout()
+	_style_switch(reduce_motion)
 	_add_audio_setting("Oyun sesi", PartyAudio.effects_enabled, PartyAudio.set_effects_enabled)
 	_add_audio_setting("Oyun müziği", PartyAudio.music_enabled, PartyAudio.set_music_enabled)
 	_photo_picker = AvatarPhotoPicker.new()
@@ -100,6 +107,15 @@ func _ready() -> void:
 	(%SettingsButton as Button).pressed.connect(_show_page.bind(settings))
 	(%ChooseGame as Button).pressed.connect(_open_setup)
 	_game_cards = [%SelectDinamit, %DengePreview, %CevirPreview, %QuizPreview]
+	var fifth := %QuizPreview.get_parent().duplicate(0) as Control
+	fifth.name = "YayPoster"
+	games.add_child(fifth)
+	var bow := fifth.get_child(0) as Button
+	bow.unique_name_in_owner = false
+	(bow.get_node("Name") as Label).text = "YAY MEYDANI"
+	bow.get_node("Icon").set_script(preload("res://menu/PartyMenuArt.gd"))
+	bow.get_node("Icon").set("artwork",7)
+	_game_cards.append(bow)
 	for index: int in range(_game_cards.size()):
 		_game_cards[index].pressed.connect(_select_game.bind(index + 1))
 
@@ -173,6 +189,7 @@ func _show_page(page: Control) -> void:
 	room.visible = page == room
 	games.visible = page == games
 	settings.visible = page == settings
+	_apply_safe_area()
 	back.visible = page != home
 	if page != home:
 		var header: HBoxContainer = page.get_node("Header")
@@ -186,6 +203,7 @@ func _show_page(page: Control) -> void:
 			_page_tween.tween_property(page, "modulate:a", 1.0, 0.18).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 func _show_home(message: String = "") -> void:
+	_had_partner = false
 	_show_page(home)
 	home_avatar.avatar = _profile.avatar
 	home_avatar.photo_texture = ImageTexture.create_from_image(_profile.photo) if _profile.photo != null else null
@@ -405,28 +423,35 @@ func _update_room_list() -> void:
 func _update_room() -> void:
 	var host: bool = lobby.state == PartyLobby.State.HOST
 	var chosen: int = lobby.series.game_for_round(1)
-	var seats: Array[int] = lobby.members.keys()
-	seats.sort()
-	var peer: PartyProfile = lobby.members[seats[0]].profile if not seats.is_empty() else null
-	local_name.text = _profile.nickname
-	local_role.text = "Sen · Lobi lideri" if host else "Sen"
-	_set_avatar(local_avatar, _profile)
-	peer_avatar.modulate.a = 1.0 if peer != null else 0.0
-	if peer != null:
-		_set_avatar(peer_avatar, peer)
-	peer_name.text = peer.nickname if peer != null else "Boş koltuk"
-	peer_role.text = ("Oyuncu" if host else "Lobi lideri") if peer != null else "Oyuncu bekleniyor"
-	for index: int in range(_extra_seats.size()):
-		var seat: HBoxContainer = _extra_seats[index]
-		seat.get_parent().visible = lobby.capacity() == 4
-		var player: PartyProfile
-		if seats.size() > index + 1:
-			player = lobby.members[seats[index + 1]].profile
-		var avatar: PartyAvatar = seat.get_child(0) as PartyAvatar
-		avatar.modulate.a = 1.0 if player != null else 0.0
-		if player != null:
-			_set_avatar(avatar, player)
-		(seat.get_child(1) as Label).text = player.nickname if player != null else "Boş koltuk"
+	var local_id := PartyNetworkBridge.local_player_id
+	for id in range(4):
+		var profile: PartyProfile
+		if id == local_id:
+			profile = _profile
+		elif lobby.members.has(id):
+			profile = lobby.members[id].profile
+		table.set_player(id, profile)
+	var has_partner := lobby.player_count() >= 2
+	if host and has_partner and not _had_partner and not PartyAudio.reduced_motion:
+		start_game.modulate = Color("#ffce80")
+		start_game.create_tween().tween_property(start_game,"modulate",Color.WHITE,0.65)
+	_had_partner = has_partner
+	if _last_playlist != lobby.series.playlist:
+		_last_playlist.assign(lobby.series.playlist)
+		for old in _icons.get_children():
+			old.queue_free()
+		for game_id in _last_playlist:
+			var icon := preload("res://menu/PartyMenuArt.gd").new()
+			icon.artwork = game_id + 2
+			icon.custom_minimum_size = Vector2(32,32)
+			icon.tooltip_text = PartySeries.GAME_NAMES[game_id-1]
+			var chip := PanelContainer.new()
+			var paper := StyleBoxFlat.new()
+			paper.bg_color = Color("#fff6df")
+			paper.set_corner_radius_all(16)
+			chip.add_theme_stylebox_override("panel",paper)
+			_icons.add_child(chip)
+			chip.add_child(icon)
 	start_game.visible = host
 	start_game.text = "PARTİYİ BAŞLAT" if lobby.series.is_multi_round() else "OYUNU BAŞLAT"
 	_room_plan.text = _describe_playlist()
@@ -458,11 +483,11 @@ func _update_game_card(id: int, host: bool) -> void:
 	var choose: Button = %ChooseGame
 	(choose.get_node("Icon") as Control).set("artwork", id + 2)
 	(choose.get_node("Icon") as Control).queue_redraw()
-	(choose.get_node("GameName") as Label).text = "OYUN SIRASI"
+	(choose.get_node("GameName") as Label).text = "SEÇİLEN OYUNLAR"
 	(choose.get_node("Mechanic") as Label).text = "%d tur  ·  2–4 oyuncu" % lobby.series.total_rounds()
 	var name_label: Label = choose.get_node("GameName") as Label
 	name_label.add_theme_font_size_override("font_size", 34)
-	choose.accessibility_name = "Oyun sırasını düzenle"
+	choose.accessibility_name = "Oyunları seç"
 	choose.disabled = not host or lobby.starting
 
 func _open_game() -> void:
@@ -490,7 +515,7 @@ func _show_series() -> void:
 		return
 	if lobby.series.phase != PartySeries.Phase.GAME:
 		return
-	var scenes: Array[PackedScene] = [GROUP_DINAMIT_SCENE, DENGE_SCENE, CEVIR_SCENE, QUIZ_SCENE]
+	var scenes: Array[PackedScene] = [GROUP_DINAMIT_SCENE, DENGE_SCENE, CEVIR_SCENE, QUIZ_SCENE, preload("res://minigames/yay/Yay.tscn")]
 	var id: int = lobby.series.current_game()
 	_game = scenes[id - 1].instantiate() as MiniGameBase
 	_game.set("lobby_tag", lobby.active_round_tag())
@@ -499,6 +524,8 @@ func _show_series() -> void:
 	_game.set("prefer_reduced_motion", _profile.reduced_motion)
 	_game.party_mode = true
 	_game.roster = lobby.participant_names()
+	if id == 5:
+		_game.set("team_mode",lobby.series.team_archery)
 	if id == 4:
 		_game.set("short_party_round", lobby.series.is_multi_round())
 		_game.set("category_mask", lobby.series.categories)
@@ -517,7 +544,7 @@ func _auto_start(game: MiniGameBase) -> void:
 		game.begin_party_round()
 
 func _after_game_round(winner: int, round_number: int, game: MiniGameBase) -> void:
-	await get_tree().create_timer(3.3 if game.game_id == 4 else 2.05).timeout
+	await get_tree().create_timer(8.0 if game.game_id == 4 else 2.05).timeout
 	if is_instance_valid(game) and _game == game and lobby.series.round_index == round_number:
 		lobby.round_finished(winner)
 
@@ -594,19 +621,7 @@ func _disable_touch_hover(root: Node) -> void:
 		_disable_touch_hover(child)
 
 func _apply_safe_area() -> void:
-	if not OS.has_feature("mobile"):
-		return
-	var safe: Rect2i = DisplayServer.get_display_safe_area()
-	var window_size: Vector2i = DisplayServer.window_get_size()
-	if not safe.has_area() or window_size.x <= 0 or window_size.y <= 0:
-		return
-	var ratio: Vector2 = get_viewport_rect().size / Vector2(window_size)
-	var trailing: Vector2i = window_size - safe.end
-	safe_margin.add_theme_constant_override("margin_left", maxi(24, roundi(safe.position.x * ratio.x) + 16))
-	safe_margin.add_theme_constant_override("margin_top", maxi(24, roundi(safe.position.y * ratio.y) + 16))
-	safe_margin.add_theme_constant_override("margin_right", maxi(24, roundi(trailing.x * ratio.x) + 16))
-	var bottom_inset: int = maxi(trailing.y, _keyboard_height if editor.visible else 0)
-	safe_margin.add_theme_constant_override("margin_bottom", maxi(24, roundi(bottom_inset * ratio.y) + 16))
+	PartyPageMargins.apply(safe_margin,480 if settings.visible or editor.visible else 640,_keyboard_height if editor.visible else 0)
 
 func _prepare_layout() -> void:
 	for page: Control in [editor, nearby, room, games, settings]:
@@ -617,6 +632,8 @@ func _prepare_layout() -> void:
 		page.add_child(header)
 		page.move_child(header, 0)
 		title.reparent(header, false)
+		title.custom_minimum_size.y = 64
+		title.poster_title = title.poster_title.replace("\n"," ")
 		title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_wrap_page(page)
 	var profile_card: PanelContainer = editor.get_node("Preview") as PanelContainer
@@ -641,44 +658,11 @@ func _prepare_layout() -> void:
 	room.add_child(profile_action)
 	room.move_child(profile_action, leave_room.get_index())
 	_room_profile = profile_action
-	var local_card: PanelContainer = room.get_node("LocalCard") as PanelContainer
-	var peer_card: PanelContainer = room.get_node("PeerCard") as PanelContainer
-	var assets: StyleBoxFlat = local_card.get_theme_stylebox("panel").duplicate() as StyleBoxFlat
-	assets.set_corner_radius_all(15)
-	for edge: int in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
-		assets.set_content_margin(edge, 7.0)
-	var player_grid: GridContainer = GridContainer.new()
-	player_grid.columns = 2
-	player_grid.add_theme_constant_override("h_separation", 8)
-	player_grid.add_theme_constant_override("v_separation", 8)
-	room.add_child(player_grid)
-	room.move_child(player_grid, local_card.get_index())
-	for card: PanelContainer in [local_card, peer_card]:
-		card.reparent(player_grid, false)
-		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		card.add_theme_stylebox_override("panel", assets)
-	for slot: int in range(2):
-		var card: PanelContainer = PanelContainer.new()
-		card.add_theme_stylebox_override("panel", assets)
-		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		player_grid.add_child(card)
-		var seat: HBoxContainer = HBoxContainer.new()
-		seat.custom_minimum_size.y = 41
-		seat.add_theme_constant_override("separation", 6)
-		var avatar: PartyAvatar = PartyAvatar.new()
-		avatar.custom_minimum_size = Vector2(36, 36)
-		var label: Label = Label.new()
-		label.text = "Boş koltuk"
-		label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		label.add_theme_color_override("font_color", Color("#10156c"))
-		label.add_theme_font_override("font", preload("res://assets/fonts/BarlowCondensed-ExtraBold.ttf"))
-		label.add_theme_font_size_override("font_size", 22)
-		seat.add_child(avatar)
-		seat.add_child(label)
-		card.add_child(seat)
-		_extra_seats.append(seat)
-
+	var first := room.get_node("LocalCard")
+	room.add_child(table)
+	room.move_child(table,first.get_index())
+	first.hide()
+	room.get_node("PeerCard").hide()
 
 func _wrap_page(page: Control) -> void:
 	var parent: Control = page.get_parent() as Control
@@ -695,10 +679,22 @@ func _wrap_page(page: Control) -> void:
 	wrapper.visible = page.visible
 	_scroll_pages[page] = wrapper
 
+func _style_switch(control: CheckButton) -> void:
+	for state in ["normal","hover","pressed","hover_pressed","disabled"]:
+		var source := "pressed" if state in ["pressed","hover_pressed"] else ("disabled" if state == "disabled" else "normal")
+		var box := host_button.get_theme_stylebox(source).duplicate() as StyleBox
+		control.add_theme_stylebox_override(state,box)
+		control.add_theme_stylebox_override(state+"_mirrored",box)
+	for key in ["font_color","font_hover_color","font_hover_pressed_color","font_pressed_color","font_focus_color","font_disabled_color"]:
+		control.add_theme_color_override(key,Color("#10156c"))
+	control.add_theme_font_size_override("font_size",20)
+	control.flat = false
+
 func _add_audio_setting(title: String, initial: bool, callback: Callable) -> void:
 	var source: CheckButton = reduce_motion
 	var control: CheckButton = source.duplicate(0) as CheckButton
 	control.text = title
+	_style_switch(control)
 	control.set_pressed_no_signal(initial)
 	control.toggled.connect(callback)
 	if title == "Aynı Wi-Fi ile oyna" and not Engine.has_singleton("PocketPartyBLE"):
@@ -709,10 +705,24 @@ func _add_audio_setting(title: String, initial: bool, callback: Callable) -> voi
 
 
 func _prepare_series_ui() -> void:
+	var start_index := _game_cards[0].get_parent().get_index()
+	games.add_child(_game_grid)
+	games.move_child(_game_grid,start_index)
+	_game_grid.add_theme_constant_override("h_separation",10)
+	_game_grid.add_theme_constant_override("v_separation",10)
+	for card in _game_cards:
+		var wrapper := card.get_parent() as Control
+		wrapper.reparent(_game_grid,false)
+		wrapper.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_game_grid.resized.connect(_layout_game_cards)
+	_layout_game_cards()
 	_room_plan = _menu_label("", 19)
 	room.add_child(_room_plan)
-	room.move_child(_room_plan, start_game.get_index())
+	room.move_child(_room_plan, table.get_index()+1)
 	_room_plan.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_icons.alignment = BoxContainer.ALIGNMENT_CENTER
+	room.add_child(_icons)
+	room.move_child(_icons,table.get_index()+1)
 	_playlist_summary = _menu_label("", 18)
 	games.add_child(_playlist_summary)
 	games.move_child(_playlist_summary, 1)
@@ -720,13 +730,39 @@ func _prepare_series_ui() -> void:
 	_round_setting.pressed.connect(_cycle_round_setting)
 	games.add_child(_round_setting)
 	games.move_child(_round_setting, 2)
-	_quiz_settings = _menu_button("Kim Bilir? · Soruları düzenle")
-	_quiz_settings.pressed.connect(func() -> void: _topic_rows.visible = not _topic_rows.visible)
-	games.add_child(_quiz_settings)
+	_quiz_settings = _menu_button("⋯")
+	_quiz_settings.accessibility_name = "Kim Bilir? soru ayarları"
+	_quiz_settings.tooltip_text = "Soru ayarları"
+	_game_cards[3].get_parent().add_child(_quiz_settings)
+	_quiz_settings.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+	_quiz_settings.offset_left = -56
+	_quiz_settings.offset_right = -8
+	_quiz_settings.offset_top = -23
+	_quiz_settings.offset_bottom = 23
+	add_child(_quiz_dialog)
+	_quiz_dialog.title = "Kim Bilir? soru ayarları"
+	_quiz_dialog.exclusive = true
+	var panel := StyleBoxFlat.new()
+	panel.bg_color = Color("#152899")
+	panel.set_corner_radius_all(20)
+	for edge in [SIDE_LEFT,SIDE_RIGHT,SIDE_TOP,SIDE_BOTTOM]:
+		panel.set_content_margin(edge,16)
+	_quiz_dialog.add_theme_stylebox_override("panel",panel)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_quiz_dialog.add_child(scroll)
 	_topic_rows = VBoxContainer.new()
-	_topic_rows.add_theme_constant_override("separation", 5)
-	games.add_child(_topic_rows)
-	_topic_rows.hide()
+	_topic_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_topic_rows.add_theme_constant_override("separation",8)
+	scroll.add_child(_topic_rows)
+	var heading := _menu_label("Kim Bilir? · Soru ayarları",24)
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_topic_rows.add_child(heading)
+	_quiz_settings.pressed.connect(func() -> void:
+		var visible_size := get_viewport_rect().size
+		_quiz_dialog.popup_centered(Vector2i(minf(360,visible_size.x-36),minf(430,visible_size.y-48)))
+	)
+	_quiz_dialog.close_requested.connect(_quiz_dialog.hide)
 	_difficulty_setting = _menu_button("")
 	_difficulty_setting.pressed.connect(func() -> void: lobby.set_difficulty((lobby.series.difficulty + 1) % 4))
 	_topic_rows.add_child(_difficulty_setting)
@@ -738,6 +774,12 @@ func _prepare_series_ui() -> void:
 		_topic_rows.add_child(control)
 		_topic_buttons.append(control)
 
+	var done := _menu_button("Tamam")
+	done.pressed.connect(_quiz_dialog.hide)
+	_topic_rows.add_child(done)
+	_team_button = _menu_button("")
+	_team_button.pressed.connect(lobby.toggle_archery_teams)
+	games.add_child(_team_button)
 	_setup_done = _menu_button("Lobiye dön →")
 	_setup_done.pressed.connect(_show_page.bind(room))
 	games.add_child(_setup_done)
@@ -753,6 +795,26 @@ func _prepare_series_ui() -> void:
 	_connection_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_connection_banner.hide()
 
+func _layout_game_cards() -> void:
+	_game_grid.columns = 2 if _game_grid.size.x >= 620 else 1
+	for card in _game_cards:
+		var narrow := _game_grid.columns == 2
+		var icon := card.get_node("Icon") as Control
+		icon.offset_left = 6 if narrow else 12
+		icon.offset_right = 74 if narrow else 102
+		var title := card.get_node("Name") as Label
+		title.add_theme_font_override("font",preload("res://assets/fonts/BarlowCondensed-ExtraBold.ttf"))
+		title.add_theme_font_size_override("font_size",25 if narrow else 30)
+		for key in ["Name","Subtitle"]:
+			var label := card.get_node(key) as Label
+			label.anchor_left = 0
+			label.offset_left = 80
+			label.offset_right = -60 if card == _game_cards[3] else -10
+			label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			label.offset_top = 9 if key == "Name" else 46
+		icon.offset_left = 10
+		icon.offset_right = 66
+
 func _open_setup() -> void:
 	if lobby.state != PartyLobby.State.HOST or lobby.starting:
 		return
@@ -760,12 +822,14 @@ func _open_setup() -> void:
 	_show_page(games)
 
 func _refresh_setup() -> void:
-	_playlist_summary.text = "%d tur · %s" % [lobby.series.total_rounds(), _describe_playlist()] if not lobby.series.playlist.is_empty() else _describe_playlist()
+	_playlist_summary.text = "%d oyun seçildi · Sıra kura ile belirlenir" % lobby.series.playlist.size()
 	_round_setting.text = "Tur ayarı · Her oyun bir kez" if lobby.series.round_setting == 1 else "Tur ayarı · En az %d tur" % lobby.series.round_setting
 	_setup_done.text = "Lobiye dön →"
 	_quiz_settings.visible = 4 in lobby.series.playlist
 	if not _quiz_settings.visible:
-		_topic_rows.hide()
+		_quiz_dialog.hide()
+	_team_button.visible = 5 in lobby.series.playlist
+	_team_button.text = "Yay Meydanı · Takımlı (4 kişi)" if lobby.series.team_archery else "Yay Meydanı · Bireysel"
 	var levels: Array[String] = ["Karışık", "Kolay", "Orta", "Zor"]
 	_difficulty_setting.text = "Zorluk · %s" % levels[lobby.series.difficulty]
 	for index: int in range(_topic_buttons.size()):
@@ -778,14 +842,14 @@ func _refresh_setup() -> void:
 		game.add_theme_stylebox_override("normal", box)
 		game.add_theme_stylebox_override("hover", box)
 		game.add_theme_stylebox_override("pressed", box)
-		(game.get_node("Subtitle") as Label).text = "✓  %d. sırada" % (position + 1) if selected else "+  Sıraya ekle"
+		(game.get_node("Subtitle") as Label).text = "✓  Seçildi" if selected else "+  Seç"
 		game.accessibility_name = "%s · %s" % [GAME_NAMES[index], (game.get_node("Subtitle") as Label).text]
 
 func _describe_playlist() -> String:
 	var names: PackedStringArray = []
 	for id: int in lobby.series.playlist:
 		names.append(PartySeries.GAME_NAMES[id - 1])
-	return "Başlatmak için en az bir oyun ekle." if names.is_empty() else " → ".join(names)
+	return "Başlatmak için en az bir oyun ekle." if names.is_empty() else " · ".join(names)
 
 func _cycle_round_setting() -> void:
 	var rounds: Array[int] = [1, 3, 5]
@@ -804,3 +868,4 @@ func _menu_button(title: String) -> Button:
 	result.custom_minimum_size.y = 46
 	result.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	return result
+

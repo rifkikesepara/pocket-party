@@ -34,6 +34,10 @@ class PocketPartyBLE(godot: Godot) : GodotPlugin(godot) {
     private val remoteChars = ConcurrentHashMap<String, BluetoothGattCharacteristic>()
     @Volatile private var opening = false
     @Volatile private var isStarted = false
+    private val writes = mutableMapOf<String, java.util.ArrayDeque<ByteArray>>()
+    private val busy = mutableSetOf<String>()
+    private val notices = java.util.ArrayDeque<Pair<BluetoothDevice, ByteArray>>()
+    private var notifying: BluetoothDevice? = null
 
     override fun getPluginName(): String = "PocketPartyBLE"
 
@@ -113,6 +117,7 @@ class PocketPartyBLE(godot: Godot) : GodotPlugin(godot) {
         remoteGatts.values.forEach { runCatching { it.close() } }
         remoteGatts.clear()
         mtuByAddress.clear()
+        synchronized(this) { writes.clear(); busy.clear(); notices.clear(); notifying = null }
         remoteChars.clear()
         subscribedCentrals.clear()
         runCatching { gattServer?.close() }
@@ -133,6 +138,7 @@ class PocketPartyBLE(godot: Godot) : GodotPlugin(godot) {
     }
 
     @SuppressLint("MissingPermission")
+    @Synchronized
     private fun sendFrames(packet: ByteArray) {
         val localChar = localCharacteristic
         val server = gattServer
@@ -140,19 +146,54 @@ class PocketPartyBLE(godot: Godot) : GodotPlugin(godot) {
             for (device in subscribedCentrals) {
                 val maxBytes = (((mtuByAddress[device.address] ?: 23) - 3) / 16 * 16).coerceAtLeast(16)
                 for (offset in packet.indices step maxBytes) {
-                    localChar.value = packet.copyOfRange(offset, (offset + maxBytes).coerceAtMost(packet.size))
-                    if (!server.notifyCharacteristicChanged(device, localChar, false)) break
+                    if (notices.size >= 192) notices.removeFirst()
+                    notices.addLast(device to packet.copyOfRange(offset, (offset + maxBytes).coerceAtMost(packet.size)))
                 }
             }
         }
+        pumpNotifications()
         for ((addr, gatt) in remoteGatts) {
-            val ch = remoteChars[addr] ?: continue
-            ch.writeType = BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE
-            val maxBytes = ((mtuByAddress[addr] ?: 23) - 3) / 16 * 16
-            for (offset in packet.indices step maxBytes.coerceAtLeast(16)) {
-                ch.value = packet.copyOfRange(offset, (offset + maxBytes.coerceAtLeast(16)).coerceAtMost(packet.size))
-                if (!gatt.writeCharacteristic(ch)) break
+            if (remoteChars[addr] == null) continue
+            val queue = writes.getOrPut(addr) { java.util.ArrayDeque() }
+            val batch = (((mtuByAddress[addr] ?: 23)-3)/16*16).coerceAtLeast(16)
+            for (offset in packet.indices step batch) {
+                if (queue.size >= 96) queue.removeFirst()
+                queue.addLast(packet.copyOfRange(offset,(offset+batch).coerceAtMost(packet.size)))
             }
+            pump(gatt)
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    @Synchronized
+    private fun pump(gatt: BluetoothGatt) {
+        val addr = gatt.device.address
+        val queue = writes[addr] ?: return
+        val ch = remoteChars[addr] ?: return
+        if (queue.isEmpty() || addr in busy) return
+        ch.writeType = BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE
+        ch.value = queue.peekFirst()
+        if (gatt.writeCharacteristic(ch)) {
+            busy.add(addr)
+            queue.removeFirst()
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    @Synchronized
+    private fun pumpNotifications() {
+        if (notifying != null) return
+        val server = gattServer ?: return
+        val ch = localCharacteristic ?: return
+        while (notices.isNotEmpty()) {
+            val (device, data) = notices.peekFirst()
+            if (device !in subscribedCentrals) { notices.removeFirst(); continue }
+            ch.value = data
+            if (server.notifyCharacteristicChanged(device, ch, false)) {
+                notices.removeFirst()
+                notifying = device
+            }
+            return
         }
     }
 
@@ -220,30 +261,46 @@ class PocketPartyBLE(godot: Godot) : GodotPlugin(godot) {
         @SuppressLint("MissingPermission")
         override fun onConnectionStateChange(gatt: BluetoothGatt, status: Int, newState: Int) {
             if (newState == BluetoothProfile.STATE_CONNECTED) {
-                if (!gatt.requestMtu(185)) gatt.discoverServices()
+                if (!gatt.discoverServices()) gatt.disconnect()
             } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
                 val addr = gatt.device.address
-                remoteChars.remove(addr)
-                remoteGatts.remove(addr)?.close()
+                if (remoteGatts.remove(addr, gatt)) {
+                    remoteChars.remove(addr)
+                    synchronized(this@PocketPartyBLE) { writes.remove(addr); busy.remove(addr) }
+                }
+                gatt.close()
             }
         }
 
         @SuppressLint("MissingPermission")
         override fun onMtuChanged(gatt: BluetoothGatt, mtu: Int, status: Int) {
             if (status == BluetoothGatt.GATT_SUCCESS) mtuByAddress[gatt.device.address] = mtu
-            gatt.discoverServices()
         }
 
         override fun onServicesDiscovered(gatt: BluetoothGatt, status: Int) {
-            if (status != BluetoothGatt.GATT_SUCCESS) return
-            val service = gatt.getService(SERVICE_UUID) ?: return
-            val ch = service.getCharacteristic(CHAR_UUID) ?: return
-            remoteChars[gatt.device.address] = ch
-            gatt.setCharacteristicNotification(ch, true)
-            val desc = ch.getDescriptor(CCCD_UUID)
-            if (desc != null) {
-                desc.value = BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
-                gatt.writeDescriptor(desc)
+            val ch = gatt.getService(SERVICE_UUID)?.getCharacteristic(CHAR_UUID)
+            val descriptor = ch?.getDescriptor(CCCD_UUID)
+            if (status != BluetoothGatt.GATT_SUCCESS || ch == null || descriptor == null || !gatt.setCharacteristicNotification(ch,true)) {
+                gatt.disconnect()
+                return
+            }
+            descriptor.value = BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
+            if (!gatt.writeDescriptor(descriptor)) gatt.disconnect()
+        }
+
+        @SuppressLint("MissingPermission")
+        override fun onDescriptorWrite(gatt: BluetoothGatt, descriptor: BluetoothGattDescriptor, status: Int) {
+            if (descriptor.uuid != CCCD_UUID) return
+            if (status != BluetoothGatt.GATT_SUCCESS) { gatt.disconnect(); return }
+            remoteChars[gatt.device.address] = descriptor.characteristic
+            gatt.requestMtu(185)
+        }
+
+        override fun onCharacteristicWrite(gatt: BluetoothGatt, characteristic: BluetoothGattCharacteristic, status: Int) {
+            synchronized(this@PocketPartyBLE) {
+                if (remoteGatts[gatt.device.address] != gatt) return
+                busy.remove(gatt.device.address)
+                pump(gatt)
             }
         }
 
@@ -283,11 +340,26 @@ class PocketPartyBLE(godot: Godot) : GodotPlugin(godot) {
             }
         }
 
+        override fun onConnectionStateChange(device: BluetoothDevice, status: Int, newState: Int) {
+            if (newState == BluetoothProfile.STATE_DISCONNECTED) synchronized(this@PocketPartyBLE) {
+                subscribedCentrals.remove(device)
+                if (notifying == device) notifying = null
+                pumpNotifications()
+            }
+        }
+
+        override fun onNotificationSent(device: BluetoothDevice, status: Int) {
+            synchronized(this@PocketPartyBLE) {
+                if (notifying == device) notifying = null
+                pumpNotifications()
+            }
+        }
+
         override fun onDescriptorWriteRequest(
             device: BluetoothDevice, requestId: Int, descriptor: BluetoothGattDescriptor,
             preparedWrite: Boolean, responseNeeded: Boolean, offset: Int, value: ByteArray?
         ) {
-            subscribedCentrals.add(device)
+            if (value.contentEquals(BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE)) subscribedCentrals.add(device) else subscribedCentrals.remove(device)
             if (responseNeeded) {
                 gattServer?.sendResponse(device, requestId, BluetoothGatt.GATT_SUCCESS, 0, null)
             }

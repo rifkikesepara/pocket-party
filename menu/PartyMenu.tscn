@@ -739,7 +739,8 @@ mouse_filter = 2
 
 text = "Arkadaşın LOBİ KUR’a dokunsun.\nBluetooth’unuz açık olsun."
 theme_override_font_sizes/font_size = 16
-horizontal_alignment = 1
+autowrap_mode = 3
+horizontal_alignment = 0
 
 [node name="Room" type="VBoxContainer" parent="Menu/SafeMargin/Pages"]
 

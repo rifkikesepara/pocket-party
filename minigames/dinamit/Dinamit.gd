@@ -105,6 +105,9 @@ func _ready() -> void:
 		settings_button.text = "Lobiden çık"
 		settings_button.pressed.connect(func() -> void: leave_lobby_requested.emit())
 	menu_button.visible = show_menu_button
+	PartyBackButton.style(menu_button)
+	menu_button.accessibility_name = "Lobiye dön"
+	(menu_button.get_parent() as Control).custom_minimum_size.y = 64
 	menu_button.pressed.connect(func() -> void: leave_lobby_requested.emit())
 	close_settings.pressed.connect(_close_settings)
 	reduce_motion.toggled.connect(_on_reduce_motion_toggled)
@@ -482,19 +485,4 @@ func _refresh_transport_ui() -> void:
 		status_label.text = "Bağlantı kurulamadı."
 
 func _apply_safe_area() -> void:
-	if not OS.has_feature("mobile"):
-		return
-	var safe_rect: Rect2i = DisplayServer.get_display_safe_area()
-	var win_size: Vector2i = DisplayServer.window_get_size()
-	if win_size.x <= 0 or win_size.y <= 0 or not safe_rect.has_area():
-		return
-	var viewport_scale: Vector2 = get_viewport_rect().size / Vector2(win_size)
-	var trailing: Vector2i = win_size - safe_rect.end
-	main_margin.add_theme_constant_override("margin_left", maxi(24, roundi(safe_rect.position.x * viewport_scale.x) + 16))
-	main_margin.add_theme_constant_override("margin_top", maxi(24, roundi(safe_rect.position.y * viewport_scale.y) + 16))
-	main_margin.add_theme_constant_override("margin_right", maxi(24, roundi(trailing.x * viewport_scale.x) + 16))
-	main_margin.add_theme_constant_override("margin_bottom", maxi(24, roundi(trailing.y * viewport_scale.y) + 16))
-
-
-
-
+	PartyPageMargins.apply(main_margin)

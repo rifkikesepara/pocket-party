@@ -150,8 +150,8 @@ func _draw() -> void:
 		if _model_view == null:
 			_draw_bundle(detail)
 		else:
-			_draw_bundle(detail, true)
 			draw_texture_rect(_model_view.get_texture(), Rect2(-127, -84, 254, 168), false, Color(1, 1, 1, _opacity))
+			_draw_bundle(detail, true)
 		draw_set_transform(Vector2.ZERO)
 		if show_swipe:
 			_draw_swipe()
@@ -176,7 +176,8 @@ func _draw_bundle(detail: Color, fuse_only: bool = false) -> void:
 		var ember: Vector2 = FUSE[segment].lerp(FUSE[segment + 1], end - float(segment))
 		line.resize(segment + 2)
 		line[segment + 1] = ember
-		draw_polyline(line, Color("#f3b372", _opacity), 5.0, true)
+		draw_polyline(line, Color("#51294b", _opacity), 7.0, true)
+		draw_polyline(line, Color("#ffda88", _opacity), 3.5, true)
 		_draw_ember(ember, detail)
 	else:
 		draw_polyline(line, Color(0.66, 0.50, 0.55, _opacity), 5.0, true)

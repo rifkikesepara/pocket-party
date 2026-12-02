@@ -100,7 +100,7 @@ func join(id: int) -> void:
 	_publish()
 
 func set_selection(id: int) -> void:
-	if state != State.HOST or starting or id not in [1, 2, 3, 4]:
+	if state != State.HOST or starting or id not in [1, 2, 3, 4, 5]:
 		return
 	if id in series.playlist:
 		series.playlist.erase(id)
@@ -111,6 +111,11 @@ func set_selection(id: int) -> void:
 func set_round_setting(rounds: int) -> void:
 	if state == State.HOST and not starting and rounds in [1, 3, 5]:
 		series.round_setting = rounds
+		_update_plan()
+
+func toggle_archery_teams() -> void:
+	if state == State.HOST and not starting:
+		series.team_archery = not series.team_archery
 		_update_plan()
 
 func toggle_category(index: int) -> void:
@@ -442,7 +447,7 @@ func _read_as_guest(sender: int, command: int, data: PackedByteArray) -> void:
 
 func _set_roster(mask: int, id: int) -> void:
 	var local_bit: int = 1 << PartyNetworkBridge.local_player_id
-	if (mask & local_bit) == 0 or id not in [1, 2, 3, 4]:
+	if (mask & local_bit) == 0 or id not in [1, 2, 3, 4, 5]:
 		return
 	var was_changed: bool = roster_mask != mask or selected_game_id != id
 	if roster_mask != mask:
@@ -504,7 +509,7 @@ func _all_ready() -> bool:
 
 func _enter_game() -> void:
 	state = State.PLAYING
-	series.begin(_resume_epoch)
+	series.begin(_resume_epoch,room_id)
 	starting = false
 	_pending.clear()
 	game_requested.emit()
@@ -522,7 +527,7 @@ func _first_peer() -> PartyProfile:
 
 func _read_announcement(id: int, command: int, data: PackedByteArray) -> void:
 	if command == Message.BEACON and id != 0:
-		if data[1] not in [1, 2, 3, 4] or data[3] not in [2, 4] or data[2] < 1 or data[2] > data[3]:
+		if data[1] not in [1, 2, 3, 4, 5] or data[3] not in [2, 4] or data[2] < 1 or data[2] > data[3]:
 			return
 		if not rooms.has(id):
 			if rooms.size() >= 12:
