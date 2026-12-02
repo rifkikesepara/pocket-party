@@ -35,7 +35,7 @@ func _draw() -> void:
 		0: _home()
 		1: _ribbon()
 		2: _background()
-		3, 4, 5, 6, 7:
+		3, 4, 5, 6, 7, 8, 9, 10:
 			var factor: float = minf(size.x / 140.0, size.y / 140.0)
 			draw_set_transform(size * 0.5, -0.12, Vector2.ONE * factor)
 			match artwork:
@@ -43,6 +43,15 @@ func _draw() -> void:
 				4: _balance()
 				5: _phone(Vector2.ZERO, 0.29, 0.65)
 				6: _quiz()
+				8:
+					draw_arc(Vector2.ZERO,39,0,TAU,48,INK,8,true)
+					draw_polyline(PackedVector2Array([Vector2(0,-26),Vector2.ZERO,Vector2(19,8)]),INK,6,true)
+				9:
+					draw_colored_polygon(PackedVector2Array([Vector2(-53,-25),Vector2(-18,-14),Vector2(-10,4),Vector2.ZERO,-Vector2(-10,-4),Vector2(18,-14),Vector2(53,-25),Vector2(34,9),Vector2(16,13),Vector2.ZERO+Vector2(0,31),Vector2(-16,13),Vector2(-34,9)]),INK)
+				10:
+					_box(Rect2(-36,-39,48,70),PEACH,7,4)
+					_box(Rect2(-10,-28,48,70),CREAM,7,4)
+					draw_circle(Vector2(14,7),9,INK)
 				7:
 					for radius in [43,32,20,8]:
 						draw_circle(Vector2.ZERO,radius,INK if radius in [43,20] else PEACH,true,-1,true)

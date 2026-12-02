@@ -44,6 +44,13 @@ func _ready() -> void:
 	if team:
 		var duo := "%s ve %s +1" % [roster[winner],roster[(winner+2)%4]]
 		_set_stage(title if finished else duo, "Son tur: "+duo if finished else info, GOLD)
+	if series.current_game()==7 and series.village_winners:
+		var names:=PackedStringArray()
+		for id:int in roster:
+			if series.village_winners & (1<<id):
+				names.append(roster[id])
+		var result_text:=" ve ".join(names)+" +1"
+		_set_stage(title if finished else result_text,info+"\n"+result_text if finished else info,GOLD)
 	var previous_scores := series.scores.duplicate()
 	var animate := roster.has(winner) and not PartyAudio.reduced_motion
 	if animate and not team:

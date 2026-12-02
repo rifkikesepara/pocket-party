@@ -5,7 +5,7 @@ const GROUP_DINAMIT_SCENE: PackedScene = preload("res://minigames/dinamit/MasaDi
 const DENGE_SCENE: PackedScene = preload("res://minigames/denge/Denge.tscn")
 const CEVIR_SCENE: PackedScene = preload("res://minigames/cevir/Cevir.tscn")
 const QUIZ_SCENE: PackedScene = preload("res://minigames/kim_bilir/KimBilir.tscn")
-const GAME_NAMES: Array[String] = ["DİNAMİT", "DENGE", "ÇEVİR", "KİM BİLİR?", "YAY MEYDANI"]
+const GAME_NAMES: Array[String] = ["DİNAMİT", "DENGE", "ÇEVİR", "KİM BİLİR?", "YAY MEYDANI","İÇİNDEN SAY","VAMPİR KÖYLÜ","RENK MASASI"]
 
 const FACE_NAMES: Array[String] = ["Neşeli", "Gülen", "Şaşkın", "Meraklı", "Kedi", "Bıyıklı", "Şapşal", "Uzaylı"]
 const COLOR_NAMES: Array[String] = ["Bal", "Nane", "Leylak", "Çilek", "Gök", "Şeftali"]
@@ -79,7 +79,12 @@ var _room_plan: Label
 var _round_setting: Button
 var _difficulty_setting: Button
 var _topic_rows: VBoxContainer
-var _quiz_dialog := PopupPanel.new()
+var _quiz_dialog := Control.new()
+var _settings_panel:=PanelContainer.new()
+var _settings_index:=3
+var _bow_settings: Button
+var _dialog_heading: Label
+var _bow_rows:=VBoxContainer.new()
 var _team_button: Button
 var _quiz_settings: Button
 var _topic_buttons: Array[CheckButton] = []
@@ -107,15 +112,15 @@ func _ready() -> void:
 	(%SettingsButton as Button).pressed.connect(_show_page.bind(settings))
 	(%ChooseGame as Button).pressed.connect(_open_setup)
 	_game_cards = [%SelectDinamit, %DengePreview, %CevirPreview, %QuizPreview]
-	var fifth := %QuizPreview.get_parent().duplicate(0) as Control
-	fifth.name = "YayPoster"
-	games.add_child(fifth)
-	var bow := fifth.get_child(0) as Button
-	bow.unique_name_in_owner = false
-	(bow.get_node("Name") as Label).text = "YAY MEYDANI"
-	bow.get_node("Icon").set_script(preload("res://menu/PartyMenuArt.gd"))
-	bow.get_node("Icon").set("artwork",7)
-	_game_cards.append(bow)
+	for id in range(5,9):
+		var wrapper := %QuizPreview.get_parent().duplicate(0) as Control
+		games.add_child(wrapper)
+		var card := wrapper.get_child(0) as Button
+		card.unique_name_in_owner = false
+		(card.get_node("Name") as Label).text = GAME_NAMES[id-1]
+		card.get_node("Icon").set_script(preload("res://menu/PartyMenuArt.gd"))
+		card.get_node("Icon").set("artwork",id+2)
+		_game_cards.append(card)
 	for index: int in range(_game_cards.size()):
 		_game_cards[index].pressed.connect(_select_game.bind(index + 1))
 
@@ -174,6 +179,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_navigate_back()
 
 func _show_page(page: Control) -> void:
+	_quiz_dialog.hide()
 	if page != editor and nickname.has_focus():
 		nickname.release_focus()
 		DisplayServer.virtual_keyboard_hide()
@@ -515,7 +521,7 @@ func _show_series() -> void:
 		return
 	if lobby.series.phase != PartySeries.Phase.GAME:
 		return
-	var scenes: Array[PackedScene] = [GROUP_DINAMIT_SCENE, DENGE_SCENE, CEVIR_SCENE, QUIZ_SCENE, preload("res://minigames/yay/Yay.tscn")]
+	var scenes: Array[PackedScene] = [GROUP_DINAMIT_SCENE, DENGE_SCENE, CEVIR_SCENE, QUIZ_SCENE, preload("res://minigames/yay/Yay.tscn"), preload("res://minigames/saniye/Saniye.tscn"), preload("res://minigames/koy/Koy.tscn"), preload("res://minigames/renk/Renk.tscn")]
 	var id: int = lobby.series.current_game()
 	_game = scenes[id - 1].instantiate() as MiniGameBase
 	_game.set("lobby_tag", lobby.active_round_tag())
@@ -524,6 +530,8 @@ func _show_series() -> void:
 	_game.set("prefer_reduced_motion", _profile.reduced_motion)
 	_game.party_mode = true
 	_game.roster = lobby.participant_names()
+	if id==8:
+		_game.set("full_match",not lobby.series.is_multi_round())
 	if id == 5:
 		_game.set("team_mode",lobby.series.team_archery)
 	if id == 4:
@@ -544,7 +552,7 @@ func _auto_start(game: MiniGameBase) -> void:
 		game.begin_party_round()
 
 func _after_game_round(winner: int, round_number: int, game: MiniGameBase) -> void:
-	await get_tree().create_timer(8.0 if game.game_id == 4 else 2.05).timeout
+	await get_tree().create_timer(8.0 if game.game_id in [4,6,7,8] else 2.05).timeout
 	if is_instance_valid(game) and _game == game and lobby.series.round_index == round_number:
 		lobby.round_finished(winner)
 
@@ -571,6 +579,9 @@ func _open_connection_test() -> void:
 	add_child(_game)
 
 func _navigate_back() -> void:
+	if _quiz_dialog.visible:
+		_quiz_dialog.hide()
+		return
 	if games.visible:
 		_show_page(room)
 	elif editor.visible and _return_to_room:
@@ -730,39 +741,54 @@ func _prepare_series_ui() -> void:
 	_round_setting.pressed.connect(_cycle_round_setting)
 	games.add_child(_round_setting)
 	games.move_child(_round_setting, 2)
-	_quiz_settings = _menu_button("⋯")
-	_quiz_settings.accessibility_name = "Kim Bilir? soru ayarları"
-	_quiz_settings.tooltip_text = "Soru ayarları"
-	_game_cards[3].get_parent().add_child(_quiz_settings)
-	_quiz_settings.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
-	_quiz_settings.offset_left = -56
-	_quiz_settings.offset_right = -8
-	_quiz_settings.offset_top = -23
-	_quiz_settings.offset_bottom = 23
+	_quiz_settings = _settings_trigger(3,"Soru ayarları")
+	_bow_settings = _settings_trigger(4,"Yay ayarları")
 	add_child(_quiz_dialog)
-	_quiz_dialog.title = "Kim Bilir? soru ayarları"
-	_quiz_dialog.exclusive = true
+	_quiz_dialog.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_quiz_dialog.hide()
+	_quiz_dialog.z_index=50
+	var shade:=ColorRect.new()
+	shade.color=Color(0.02,0.03,0.18,0.68)
+	_quiz_dialog.add_child(shade)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shade.gui_input.connect(func(e:InputEvent) -> void:
+		if e is InputEventMouseButton and e.pressed:
+			_quiz_dialog.hide()
+	)
+	var center:=CenterContainer.new()
+	center.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	_quiz_dialog.add_child(center)
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.add_child(_settings_panel)
+	_settings_panel.mouse_filter=Control.MOUSE_FILTER_STOP
+	_quiz_dialog.resized.connect(_size_settings)
+
 	var panel := StyleBoxFlat.new()
 	panel.bg_color = Color("#152899")
 	panel.set_corner_radius_all(20)
+	panel.border_color=Color("#ffac80")
+	panel.set_border_width_all(3)
 	for edge in [SIDE_LEFT,SIDE_RIGHT,SIDE_TOP,SIDE_BOTTOM]:
 		panel.set_content_margin(edge,16)
-	_quiz_dialog.add_theme_stylebox_override("panel",panel)
+	_settings_panel.add_theme_stylebox_override("panel",panel)
+	var shell:=VBoxContainer.new()
+	_settings_panel.add_child(shell)
+	shell.add_theme_constant_override("separation",10)
+	_dialog_heading=_menu_label("",26)
+	shell.add_child(_dialog_heading)
 	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_quiz_dialog.add_child(scroll)
+	shell.add_child(scroll)
+	var contents:=VBoxContainer.new()
+	contents.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	scroll.add_child(contents)
+	contents.add_child(_bow_rows)
 	_topic_rows = VBoxContainer.new()
 	_topic_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_topic_rows.add_theme_constant_override("separation",8)
-	scroll.add_child(_topic_rows)
-	var heading := _menu_label("Kim Bilir? · Soru ayarları",24)
-	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_topic_rows.add_child(heading)
-	_quiz_settings.pressed.connect(func() -> void:
-		var visible_size := get_viewport_rect().size
-		_quiz_dialog.popup_centered(Vector2i(minf(360,visible_size.x-36),minf(430,visible_size.y-48)))
-	)
-	_quiz_dialog.close_requested.connect(_quiz_dialog.hide)
+	contents.add_child(_topic_rows)
+	_dialog_heading.add_theme_font_override("font",preload("res://assets/fonts/BarlowCondensed-ExtraBold.ttf"))
 	_difficulty_setting = _menu_button("")
 	_difficulty_setting.pressed.connect(func() -> void: lobby.set_difficulty((lobby.series.difficulty + 1) % 4))
 	_topic_rows.add_child(_difficulty_setting)
@@ -776,10 +802,11 @@ func _prepare_series_ui() -> void:
 
 	var done := _menu_button("Tamam")
 	done.pressed.connect(_quiz_dialog.hide)
-	_topic_rows.add_child(done)
+	shell.add_child(done)
 	_team_button = _menu_button("")
 	_team_button.pressed.connect(lobby.toggle_archery_teams)
-	games.add_child(_team_button)
+	_bow_rows.add_child(_menu_label("2–3 kişi bireysel oynar. 4 kişide karşılıklı koltuklar takım olabilir.",19))
+	_bow_rows.add_child(_team_button)
 	_setup_done = _menu_button("Lobiye dön →")
 	_setup_done.pressed.connect(_show_page.bind(room))
 	games.add_child(_setup_done)
@@ -795,6 +822,32 @@ func _prepare_series_ui() -> void:
 	_connection_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_connection_banner.hide()
 
+func _settings_trigger(index:int, title:String) -> Button:
+	var b:=_menu_button("⋯")
+	b.accessibility_name=title
+	b.tooltip_text=title
+	_game_cards[index].get_parent().add_child(b)
+	b.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+	b.offset_left=-56
+	b.offset_right=-8
+	b.offset_top=-23
+	b.offset_bottom=23
+	b.pressed.connect(func() -> void:
+		_topic_rows.visible=index==3
+		_bow_rows.visible=index==4
+		_dialog_heading.text=GAME_NAMES[index]+" · Ayarlar"
+		_settings_index=index
+		_size_settings()
+		_quiz_dialog.show()
+		var first:=_difficulty_setting if index==3 else _team_button
+		first.grab_focus()
+	)
+	return b
+
+func _size_settings() -> void:
+	var available:=get_viewport_rect().size
+	_settings_panel.custom_minimum_size=Vector2(minf(380,available.x-32),minf(510 if _settings_index==3 else 330,available.y-48))
+
 func _layout_game_cards() -> void:
 	_game_grid.columns = 2 if _game_grid.size.x >= 620 else 1
 	for card in _game_cards:
@@ -809,7 +862,7 @@ func _layout_game_cards() -> void:
 			var label := card.get_node(key) as Label
 			label.anchor_left = 0
 			label.offset_left = 80
-			label.offset_right = -60 if card == _game_cards[3] else -10
+			label.offset_right = -60 if card in [_game_cards[3],_game_cards[4]] else -10
 			label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 			label.offset_top = 9 if key == "Name" else 46
 		icon.offset_left = 10
@@ -826,9 +879,7 @@ func _refresh_setup() -> void:
 	_round_setting.text = "Tur ayarı · Her oyun bir kez" if lobby.series.round_setting == 1 else "Tur ayarı · En az %d tur" % lobby.series.round_setting
 	_setup_done.text = "Lobiye dön →"
 	_quiz_settings.visible = 4 in lobby.series.playlist
-	if not _quiz_settings.visible:
-		_quiz_dialog.hide()
-	_team_button.visible = 5 in lobby.series.playlist
+	_bow_settings.visible = 5 in lobby.series.playlist
 	_team_button.text = "Yay Meydanı · Takımlı (4 kişi)" if lobby.series.team_archery else "Yay Meydanı · Bireysel"
 	var levels: Array[String] = ["Karışık", "Kolay", "Orta", "Zor"]
 	_difficulty_setting.text = "Zorluk · %s" % levels[lobby.series.difficulty]

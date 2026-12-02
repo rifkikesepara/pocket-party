@@ -25,6 +25,7 @@ var calibrated := false
 var touch_offset := Vector2.ZERO
 var arena := Control.new()
 var fire: Button
+var center_button: Button
 var roles: Label
 
 func _ready() -> void:
@@ -38,7 +39,7 @@ func _ready() -> void:
 	roles = _label("",19,INK)
 	roles.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	stage_content.add_child(roles)
-	arena.custom_minimum_size.y = 150
+	arena.custom_minimum_size.y = 185
 	arena.mouse_filter = Control.MOUSE_FILTER_STOP
 	arena.draw.connect(_draw_field)
 	arena.gui_input.connect(_drag)
@@ -47,6 +48,15 @@ func _ready() -> void:
 	fire.pressed.connect(_shoot)
 	actions.add_child(fire)
 	fire.hide()
+	center_button=_button("Nişanı ortala",CREAM,20)
+	actions.add_child(center_button)
+	center_button.hide()
+	center_button.pressed.connect(func() -> void:
+		calibrated=false
+		north_ready=false
+		touch_offset=Vector2.ZERO
+		position_by_id[PartyNetworkBridge.local_player_id]=Vector2.ZERO
+	)
 	_set_stage("YAY MEYDANI", "Telefonunu rahat tut. Nişangâhı veya hedefi hareket ettirmek için eğ ya da sahada sürükle.", MINT)
 	_show_scores(points)
 
@@ -102,6 +112,9 @@ func _present() -> void:
 	roles.text = "%d/%d  ·  %s → %s" % [turn,2*ids.size(),roster[a],roster[b]]
 	if team_mode:
 		roles.text += "\n%s + %s  /  %s + %s" % [roster[0],roster[2],roster[1],roster[3]]
+	center_button.visible=result==0 and me in [a,b]
+	if result:
+		PartyAudio.play("answer" if result==1 else "pass")
 	fire.visible = me == a and result == 0
 	fire.disabled = pending or remaining > TURN_SECONDS-0.75
 	arena.queue_redraw()
@@ -132,6 +145,9 @@ func _on_tilt(pitch: float, roll: float) -> void:
 func _drag(event: InputEvent) -> void:
 	if event is InputEventScreenDrag or (event is InputEventMouseMotion and (event.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0):
 		touch_offset = (touch_offset+event.relative/Vector2(maxf(arena.size.x*0.42,1),maxf(arena.size.y*0.42,1))).clamp(Vector2(-1,-1),Vector2.ONE)
+
+		if turn>0 and result==0 and not pending:
+			position_by_id[PartyNetworkBridge.local_player_id]=touch_offset
 
 func _shoot() -> void:
 	if finished or turn == 0 or result or pending or remaining > TURN_SECONDS-0.75 or PartyNetworkBridge.local_player_id != _archer():
@@ -171,6 +187,7 @@ func _finish() -> void:
 func _end_screen(winner: int) -> void:
 	finished = true
 	fire.hide()
+	center_button.hide()
 	timer_bar.hide()
 	var title := "BERABERE"
 	if winner in ids:
@@ -246,6 +263,7 @@ func _on_network_packet(sender:int,target:int,game:int,_heading:int,seed_value:i
 			var changed := turn != data[1] or result != data[2]
 			if turn != data[1]:
 				position_by_id.fill(Vector2.ZERO)
+				turn=data[1]
 				_reset_input()
 			turn = data[1]
 			result = data[2]
@@ -280,6 +298,10 @@ func _draw_field() -> void:
 	arena.draw_arc(a,13,0,TAU,32,MINT,2,true)
 	arena.draw_line(a-Vector2(19,0),a+Vector2(19,0),MINT,1,true)
 	arena.draw_line(a-Vector2(0,19),a+Vector2(0,19),MINT,1,true)
+	if result and not prefer_reduced_motion:
+		var progress:=clampf((RESULT_SECONDS-remaining)*3.0,0,1)
+		var tail:=Vector2(c.x,arena.size.y-15).lerp(a,progress)
+		arena.draw_line(tail,tail+Vector2(0,-16),GOLD,3,true)
 	if PartyNetworkBridge.local_player_id == _archer():
 		var bow := Vector2(c.x,arena.size.y-12)
 		arena.draw_arc(bow,22,PI,TAU,22,GOLD,3,true)

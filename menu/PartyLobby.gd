@@ -100,7 +100,7 @@ func join(id: int) -> void:
 	_publish()
 
 func set_selection(id: int) -> void:
-	if state != State.HOST or starting or id not in [1, 2, 3, 4, 5]:
+	if state != State.HOST or starting or id not in range(1,9):
 		return
 	if id in series.playlist:
 		series.playlist.erase(id)
@@ -384,7 +384,7 @@ func _read_as_host(sender: int, command: int, data: PackedByteArray) -> void:
 				if _all_ready():
 					_enter_game()
 		Message.SERIES_ACK:
-			if state == State.PLAYING and series.phase in [PartySeries.Phase.BOARD, PartySeries.Phase.COMPLETE] and data[1] == ((series.epoch << 3) | series.round_index) and data[2] == series.phase and data.decode_u16(3) == (member.token & 65535) and (_board_seen & (1 << sender)) == 0:
+			if state == State.PLAYING and series.phase in [PartySeries.Phase.BOARD, PartySeries.Phase.COMPLETE] and data[1] == ((series.epoch << 3) | (series.round_index & 7)) and data[2] == series.phase and data.decode_u16(3) == (member.token & 65535) and (_board_seen & (1 << sender)) == 0:
 				_board_seen |= 1 << sender
 				_board_since = Time.get_ticks_msec()
 		Message.PHOTO_ACK:
@@ -447,7 +447,7 @@ func _read_as_guest(sender: int, command: int, data: PackedByteArray) -> void:
 
 func _set_roster(mask: int, id: int) -> void:
 	var local_bit: int = 1 << PartyNetworkBridge.local_player_id
-	if (mask & local_bit) == 0 or id not in [1, 2, 3, 4, 5]:
+	if (mask & local_bit) == 0 or id not in range(1,9):
 		return
 	var was_changed: bool = roster_mask != mask or selected_game_id != id
 	if roster_mask != mask:
@@ -527,7 +527,7 @@ func _first_peer() -> PartyProfile:
 
 func _read_announcement(id: int, command: int, data: PackedByteArray) -> void:
 	if command == Message.BEACON and id != 0:
-		if data[1] not in [1, 2, 3, 4, 5] or data[3] not in [2, 4] or data[2] < 1 or data[2] > data[3]:
+		if data[1] not in range(1,9) or data[3] not in [2, 4] or data[2] < 1 or data[2] > data[3]:
 			return
 		if not rooms.has(id):
 			if rooms.size() >= 12:
@@ -629,7 +629,7 @@ func _ready_ticket(token: int, epoch: int) -> PackedByteArray:
 	return _token_bytes(token ^ (epoch << 24))
 
 func _send_board_ack() -> void:
-	var data: PackedByteArray = PackedByteArray([(series.epoch << 3) | series.round_index, series.phase, 0, 0])
+	var data: PackedByteArray = PackedByteArray([(series.epoch << 3) | (series.round_index & 7), series.phase, 0, 0])
 	data.encode_u16(2, _member_token & 65535)
 	_send(HOST_ID, room_id, Message.SERIES_ACK, data)
 

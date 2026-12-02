@@ -3,6 +3,8 @@ extends Node
 const FILE: String = "user://party_audio.cfg"
 const MUSIC: String = "res://assets/audio/night_table.wav"
 const SOUNDS: Dictionary[String, String] = {
+	"card_draw": "res://assets/audio/card_draw.wav",
+	"card_place": "res://assets/audio/card_place.wav",
 	"tap": "res://assets/audio/tap.wav",
 	"tick": "res://assets/audio/tick.wav",
 	"boom": "res://assets/audio/boom.wav",
