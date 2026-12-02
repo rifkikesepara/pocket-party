@@ -31,7 +31,7 @@ func _process(delta: float) -> void:
 		var roll: float = atan2(-accel.x, sqrt(accel.y * accel.y + accel.z * accel.z))
 		tilt_changed.emit(pitch, roll)
 
-		var is_face_down: bool = accel.z < -7.5
+		var is_face_down: bool = accel.z <= 7.0 if _last_face_down else accel.z < -7.5
 		if is_face_down != _last_face_down:
 			_last_face_down = is_face_down
 			device_flipped.emit(is_face_down)
@@ -50,8 +50,7 @@ func _process(delta: float) -> void:
 			kb_pitch += 1.0
 		if Input.is_key_pressed(KEY_S):
 			kb_pitch -= 1.0
-		if kb_roll != 0.0 or kb_pitch != 0.0:
-			tilt_changed.emit(clampf(kb_pitch, -1.0, 1.0) * 0.45, clampf(kb_roll, -1.0, 1.0) * 0.45)
+		tilt_changed.emit(clampf(kb_pitch, -1.0, 1.0) * 0.45, clampf(kb_roll, -1.0, 1.0) * 0.45)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
@@ -96,3 +95,5 @@ func _cycle_target(step: int) -> void:
 
 func _update_heading_for_target() -> void:
 	smoothed_heading = float(current_target_id * 90)
+
+

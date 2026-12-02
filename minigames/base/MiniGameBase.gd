@@ -1,9 +1,16 @@
 class_name MiniGameBase
 extends Control
 
+signal party_round_finished(winner: int)
+
 @export var game_id: int = 1
 @export var game_title: String = "Mini Oyun"
 @export var round_duration: float = 45.0
+
+var party_mode: bool = false
+var roster: Dictionary[int, String] = {}
+var _party_result_emitted: bool = false
+var _timer_second: int = -1
 
 var is_round_active: bool = false
 var current_seed: int = 0
@@ -27,6 +34,7 @@ func end_round(winner_id: int) -> void:
 		return
 	is_round_active = false
 	_on_round_ended(winner_id)
+	finish_party_round(winner_id)
 
 func send_game_action(target_id: int, custom_bytes: PackedByteArray) -> void:
 	var heading_int: int = int(roundf(SensorGestureController.smoothed_heading))
@@ -65,3 +73,36 @@ func _on_tilt(_pitch: float, _roll: float) -> void:
 
 func _on_flipped(_is_face_down: bool) -> void:
 	pass
+func begin_party_round() -> void:
+	pass
+
+func finish_party_round(winner: int) -> void:
+	if party_mode and not _party_result_emitted and PartyNetworkBridge.local_player_id == 0:
+		_party_result_emitted = true
+		party_round_finished.emit(winner)
+
+func roster_bits() -> int:
+	var mask: int = 0
+	for id: int in roster:
+		mask |= 1 << id
+	return mask if mask != 0 else 3
+
+func alone_in_mask(mask: int) -> bool:
+	return mask != 0 and (mask & (mask - 1)) == 0
+
+func player_from_mask(mask: int) -> int:
+	for id: int in range(4):
+		if (mask & (1 << id)) != 0:
+			return id
+	return 255
+
+func update_timer_tick(time_left: float, last_seconds: int = 5) -> void:
+	var digit: int = ceili(time_left)
+	if digit == _timer_second:
+		return
+	_timer_second = digit
+	if digit > 0 and digit <= last_seconds:
+		PartyAudio.play("tick")
+
+func _reset_timer_tick() -> void:
+	_timer_second = -1

@@ -44,7 +44,7 @@ async def run_bridge() -> None:
                 sock.sendto(make_ping_packet(), GODOT_ADDR)
 
                 def on_notify(_sender: int, data: bytearray) -> None:
-                    if len(data) == 16:
+                    if data and len(data) % 16 == 0:
                         print(f"[BLE Bridge] iPhone -> PC ({len(data)}B, type={data[0]}, from={data[1]})")
                         sock.sendto(bytes(data), GODOT_ADDR)
 
@@ -62,10 +62,13 @@ async def run_bridge() -> None:
                             pass
                         last_ping = now
                     try:
-                        data, _addr = sock.recvfrom(64)
-                        if len(data) == 16:
+                        data, _addr = sock.recvfrom(256)
+                        if data and len(data) % 16 == 0:
                             print(f"[BLE Bridge] PC -> iPhone ({len(data)}B, type={data[0]}, from={data[1]})")
-                            await client.write_gatt_char(CHAR_UUID, data, response=False)
+                            limit = client.services.get_characteristic(CHAR_UUID).max_write_without_response_size
+                            batch = max(16, limit // 16 * 16)
+                            for offset in range(0, len(data), batch):
+                                await client.write_gatt_char(CHAR_UUID, data[offset:offset + batch], response=False)
                     except (BlockingIOError, ConnectionResetError):
                         await asyncio.sleep(0.01)
         except Exception as exc:
@@ -75,3 +78,4 @@ async def run_bridge() -> None:
 
 if __name__ == "__main__":
     asyncio.run(run_bridge())
+

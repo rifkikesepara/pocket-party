@@ -6,6 +6,10 @@ signal leave_lobby_requested
 const ACTION_START: int = 0x01
 const ACTION_PASS: int = 0x02
 const ACTION_EXPLODE: int = 0x03
+const ACTION_START_ACK: int = 0x04
+const ACTION_PASS_ACK: int = 0x05
+const ACTION_RESULT_ACK: int = 0x06
+const RETRY_INTERVAL: float = 0.24
 
 const TARGET_BROADCAST: int = 0xFF
 const COUNTDOWN_SEC: float = 3.0
@@ -69,6 +73,12 @@ var _fuse_fill: StyleBoxFlat
 var _footer_style: StyleBoxFlat
 var _explosion_effect: Tween
 var _settings_effect: Tween
+var _network_tick: float
+var _initial_holder: int
+var _pending_start: bool
+var _pending_pass: bool
+var _pending_result: bool
+var _last_exploded: int = -1
 
 func _ready() -> void:
 	game_id = 1
@@ -110,6 +120,15 @@ func _ready() -> void:
 	_refresh_ui()
 
 func _process(delta: float) -> void:
+	_network_tick -= delta
+	if _network_tick <= 0.0:
+		_network_tick = RETRY_INTERVAL
+		if _pending_start:
+			_send_start()
+		if _pending_pass:
+			_send_pass()
+		if _pending_result:
+			send_game_action(TARGET_BROADCAST, _turn_payload(ACTION_EXPLODE, _last_exploded))
 	if not is_round_active:
 		return
 
@@ -121,35 +140,48 @@ func _process(delta: float) -> void:
 			_countdown_digit = digit
 			if digit == 0:
 				_notify_dynamite_received()
+				PartyAudio.play("ready")
 			_refresh_ui()
 		return
 
 	fuse_remaining = maxf(0.0, fuse_remaining - delta)
 	_refresh_fuse_visuals()
+	update_timer_tick(fuse_remaining)
 
 	if fuse_remaining <= 0.0 and holder_id == PartyNetworkBridge.local_player_id:
+		_pending_result = lobby_tag != 0 or PartyNetworkBridge.is_mock_mode
 		send_game_action(TARGET_BROADCAST, _turn_payload(ACTION_EXPLODE, holder_id))
 		_handle_explosion(holder_id)
 
 func _on_start_button_pressed() -> void:
-	if is_round_active or not _can_start() or settings.visible:
+	if is_round_active or _pending_result or not _can_start() or settings.visible:
 		return
 	var seed_val: int = randi()
 	if lobby_tag != 0:
-		seed_val = (seed_val & 0xFFFF0000) | lobby_tag
+		seed_val = ((_round_number + 1) << 16) | lobby_tag
 	var round_rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	round_rng.seed = seed_val
 	var initial_holder: int = round_rng.randi_range(0, 1)
 	var fuse_tenths: int = roundi(round_rng.randf_range(MIN_FUSE_SEC, MAX_FUSE_SEC) * 10.0)
 
 	_begin_round(seed_val, initial_holder, fuse_tenths)
-	send_game_action(TARGET_BROADCAST, PackedByteArray([ACTION_START, initial_holder, fuse_tenths]))
+	_pending_start = lobby_tag != 0 or PartyNetworkBridge.is_mock_mode
+	_send_start()
+
+func _send_start() -> void:
+	send_game_action(TARGET_BROADCAST, PackedByteArray([ACTION_START, _initial_holder, roundi(fuse_total * 10.0)]))
 
 func _begin_round(seed_val: int, initial_holder: int, fuse_tenths: int) -> void:
 	holder_id = initial_holder
+	_initial_holder = initial_holder
+	_pending_start = false
+	_pending_pass = false
+	_pending_result = false
+	_last_exploded = -1
 	fuse_total = float(fuse_tenths) / 10.0
 	fuse_remaining = fuse_total
 	_countdown = COUNTDOWN_SEC
+	_reset_timer_tick()
 	_countdown_digit = ceili(COUNTDOWN_SEC)
 	_pass_number = 0
 	_winner_id = -1
@@ -167,6 +199,8 @@ func _on_round_ended(winner_id: int) -> void:
 	_scores[winner_id] += 1
 	_refresh_ui()
 	artwork.play_explosion()
+	PartyAudio.play("boom")
+	PartyAudio.play("win" if winner_id == PartyNetworkBridge.local_player_id else "lose")
 	_play_explosion_effect()
 
 func _on_flick(_locked_heading: float, _force: float) -> void:
@@ -175,13 +209,17 @@ func _on_flick(_locked_heading: float, _force: float) -> void:
 func _pass_dynamite() -> void:
 	if not _can_pass() or settings.visible:
 		return
-	var target: int = _opponent_id()
-	var fuse_tenths: int = clampi(floori(fuse_remaining * 10.0), 1, 255)
 	_pass_number += 1
-	holder_id = target
-	send_game_action(target, _turn_payload(ACTION_PASS, fuse_tenths))
+	holder_id = _opponent_id()
+	_pending_pass = true
+	_send_pass()
 	_refresh_ui()
 	artwork.play_pass(false)
+	PartyAudio.play("pass")
+
+func _send_pass() -> void:
+	var tenths: int = clampi(floori(fuse_remaining * 10.0), 1, 255)
+	send_game_action(_opponent_id(), _turn_payload(ACTION_PASS, tenths))
 
 func _turn_payload(action: int, value: int) -> PackedByteArray:
 	# Use the spare game bytes to reject duplicate and out-of-order handoffs.
@@ -189,47 +227,75 @@ func _turn_payload(action: int, value: int) -> PackedByteArray:
 	payload.encode_u16(2, _pass_number)
 	return payload
 
-func _on_network_packet(sender_id: int, target_id: int, p_game_id: int, heading: int, seed_val: int, payload: PackedByteArray) -> void:
-	if p_game_id != game_id or sender_id != _opponent_id() or payload.is_empty():
+func _on_network_packet(sender_id: int, target_id: int, packet_game: int, _heading: int, seed: int, payload: PackedByteArray) -> void:
+	if packet_game != game_id or sender_id != _opponent_id() or payload.is_empty():
 		return
-	if lobby_tag != 0 and (seed_val & 0xFFFF) != lobby_tag:
+	if lobby_tag != 0 and (seed & 65535) != lobby_tag:
 		return
-	if payload[0] == ACTION_START:
-		if is_round_active or sender_id != 0 or target_id != TARGET_BROADCAST:
+	var local: int = PartyNetworkBridge.local_player_id
+	var action: int = payload[0]
+	if action == ACTION_START:
+		if sender_id != 0 or target_id != TARGET_BROADCAST:
 			return
-		if payload.size() < 3 or (_round_number > 0 and seed_val == current_seed):
+		if _round_number > 0 and seed == current_seed:
+			send_game_action(0, PackedByteArray([ACTION_START_ACK]))
+			return
+		if is_round_active or (lobby_tag != 0 and (seed >> 16) <= _round_number):
 			return
 		if payload[1] > 1 or payload[2] < roundi(MIN_FUSE_SEC * 10.0) or payload[2] > roundi(MAX_FUSE_SEC * 10.0):
 			return
-		_begin_round(seed_val, payload[1], payload[2])
-	elif seed_val == current_seed:
-		super._on_network_packet(sender_id, target_id, p_game_id, heading, seed_val, payload)
-
-func _on_action_received(sender_id: int, target_id: int, _heading: int, payload: PackedByteArray) -> void:
-	if payload.size() < 4 or sender_id != holder_id:
+		_begin_round(seed, payload[1], payload[2])
+		send_game_action(0, PackedByteArray([ACTION_START_ACK]))
+		return
+	if seed != current_seed:
 		return
 	var pass_number: int = payload.decode_u16(2)
-	if payload[0] == ACTION_PASS and target_id == PartyNetworkBridge.local_player_id:
-		if pass_number != _pass_number + 1 or payload[1] == 0:
-			return
-		# A valid pass can arrive just before the local countdown finishes.
-		_countdown = 0.0
-		_countdown_digit = 0
-		_pass_number = pass_number
-		holder_id = target_id
-		fuse_remaining = minf(fuse_total, float(payload[1]) / 10.0)
-		_notify_dynamite_received()
-		_refresh_ui()
-		artwork.play_pass(true)
-	elif payload[0] == ACTION_EXPLODE and target_id == TARGET_BROADCAST:
-		if pass_number == _pass_number and payload[1] == holder_id:
-			_handle_explosion(payload[1])
+	match action:
+		ACTION_START_ACK:
+			if target_id == local and local == 0:
+				_pending_start = false
+		ACTION_PASS_ACK:
+			if target_id == local and pass_number == _pass_number:
+				_pending_pass = false
+		ACTION_RESULT_ACK:
+			if target_id == local and pass_number == _pass_number and _pending_result:
+				_pending_result = false
+				_refresh_ui()
+		ACTION_PASS:
+			if target_id != local:
+				return
+			if pass_number < _pass_number or (pass_number == _pass_number and holder_id == local):
+				send_game_action(sender_id, _ack_payload(ACTION_PASS_ACK, pass_number))
+			elif is_round_active and sender_id == holder_id and pass_number == _pass_number + 1 and payload[1] > 0:
+				_pending_pass = false
+				_countdown = 0.0
+				_countdown_digit = 0
+				_pass_number = pass_number
+				holder_id = local
+				fuse_remaining = minf(fuse_total, float(payload[1]) / 10.0)
+				send_game_action(sender_id, _ack_payload(ACTION_PASS_ACK, pass_number))
+				_notify_dynamite_received()
+				_refresh_ui()
+				artwork.play_pass(true)
+				PartyAudio.play("pass")
+		ACTION_EXPLODE:
+			if target_id == TARGET_BROADCAST and sender_id == holder_id and payload[1] == sender_id and pass_number == _pass_number:
+				_pending_pass = false
+				send_game_action(sender_id, _ack_payload(ACTION_RESULT_ACK, pass_number))
+				if is_round_active:
+					_handle_explosion(sender_id)
+
+func _ack_payload(action: int, pass_number: int) -> PackedByteArray:
+	var response: PackedByteArray = PackedByteArray([action, 0, 0, 0])
+	response.encode_u16(2, pass_number)
+	return response
 
 func _notify_dynamite_received() -> void:
 	if holder_id == PartyNetworkBridge.local_player_id:
 		Input.vibrate_handheld(120, 0.5)
 
 func _handle_explosion(loser_id: int) -> void:
+	_last_exploded = loser_id
 	if loser_id == PartyNetworkBridge.local_player_id:
 		Input.vibrate_handheld(600, 1.0)
 	fuse_remaining = 0.0
@@ -264,6 +330,7 @@ func _refresh_ui() -> void:
 	round_label.text = "TUR %02d" % maxi(1, _round_number)
 	settings_button.disabled = lobby_tag == 0 and is_round_active
 	start_button.visible = not is_round_active and _can_start()
+	start_button.disabled = _pending_result
 	start_button.text = "Yeniden oyna  →" if _winner_id >= 0 else "Turu başlat  →"
 	pass_button.visible = _can_pass()
 	artwork.countdown = _countdown_digit if is_round_active else 0
@@ -427,3 +494,7 @@ func _apply_safe_area() -> void:
 	main_margin.add_theme_constant_override("margin_top", maxi(24, roundi(safe_rect.position.y * viewport_scale.y) + 16))
 	main_margin.add_theme_constant_override("margin_right", maxi(24, roundi(trailing.x * viewport_scale.x) + 16))
 	main_margin.add_theme_constant_override("margin_bottom", maxi(24, roundi(trailing.y * viewport_scale.y) + 16))
+
+
+
+

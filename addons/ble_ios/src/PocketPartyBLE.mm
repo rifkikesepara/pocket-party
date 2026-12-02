@@ -71,29 +71,41 @@ static NSString *const kPocketPartyCharUUID = @"A7C30002-5A2B-4C9E-9D1A-8F000000
 }
 
 - (void)broadcastPacket:(NSData *)data {
-	if (!data || data.length == 0) {
+	const NSUInteger frameSize = 16;
+	if (!data.length || data.length % frameSize != 0) {
 		return;
 	}
 	dispatch_async(_bleQueue, ^{
 		if (self.localCharacteristic && self.peripheralManager.state == CBManagerStatePoweredOn) {
-			[self.peripheralManager updateValue:data
-							  forCharacteristic:self.localCharacteristic
-						   onSubscribedCentrals:nil];
+			for (CBCentral *central in self.localCharacteristic.subscribedCentrals) {
+				NSUInteger batch = MAX(frameSize, central.maximumUpdateValueLength / frameSize * frameSize);
+				for (NSUInteger offset = 0; offset < data.length; offset += batch) {
+					NSData *part = [data subdataWithRange:NSMakeRange(offset, MIN(batch, data.length - offset))];
+					if (![self.peripheralManager updateValue:part forCharacteristic:self.localCharacteristic onSubscribedCentrals:@[central]]) {
+						break;
+					}
+				}
+			}
 		}
 		for (NSUUID *uuid in self.remoteCharacteristics) {
 			CBPeripheral *peripheral = self.discoveredPeripherals[uuid];
 			CBCharacteristic *ch = self.remoteCharacteristics[uuid];
-			if (peripheral && ch && peripheral.state == CBPeripheralStateConnected) {
-				CBCharacteristicWriteType writeType =
-					(ch.properties & CBCharacteristicPropertyWriteWithoutResponse)
-						? CBCharacteristicWriteWithoutResponse
-						: CBCharacteristicWriteWithResponse;
-				[peripheral writeValue:data forCharacteristic:ch type:writeType];
+			if (!peripheral || !ch || peripheral.state != CBPeripheralStateConnected) {
+				continue;
+			}
+			CBCharacteristicWriteType type = (ch.properties & CBCharacteristicPropertyWriteWithoutResponse)
+				? CBCharacteristicWriteWithoutResponse : CBCharacteristicWriteWithResponse;
+			NSUInteger batch = MAX(frameSize, [peripheral maximumWriteValueLengthForType:type] / frameSize * frameSize);
+			for (NSUInteger offset = 0; offset < data.length; offset += batch) {
+				if (type == CBCharacteristicWriteWithoutResponse && !peripheral.canSendWriteWithoutResponse) {
+					break;
+				}
+				NSData *part = [data subdataWithRange:NSMakeRange(offset, MIN(batch, data.length - offset))];
+				[peripheral writeValue:part forCharacteristic:ch type:type];
 			}
 		}
 	});
 }
-
 - (void)forwardPacketData:(NSData *)data {
 	if (!data || data.length == 0 || !_cppOwner) {
 		return;
@@ -321,7 +333,10 @@ didUpdateValueForCharacteristic:(CBCharacteristic *)characteristic
 		if (req.value) {
 			[self forwardPacketData:req.value];
 		}
-		[peripheral respondToRequest:req withResult:CBATTErrorSuccess];
+		
+	}
+	if (requests.count > 0) {
+		[peripheral respondToRequest:requests.firstObject withResult:CBATTErrorSuccess];
 	}
 }
 
@@ -415,3 +430,6 @@ void PocketPartyBLE::_emit_peer_deferred(int64_t p_id, const String &p_name, int
 }
 
 } // namespace godot
+
+
+

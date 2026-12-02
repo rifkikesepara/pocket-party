@@ -3,6 +3,8 @@ package com.pocketparty.ble
 import android.annotation.SuppressLint
 import android.bluetooth.*
 import android.bluetooth.le.*
+import android.os.Build
+import android.content.pm.PackageManager
 import android.content.Context
 import android.os.ParcelUuid
 import org.godotengine.godot.Godot
@@ -28,26 +30,77 @@ class PocketPartyBLE(godot: Godot) : GodotPlugin(godot) {
     private var localCharacteristic: BluetoothGattCharacteristic? = null
     private val subscribedCentrals = ConcurrentHashMap.newKeySet<BluetoothDevice>()
     private val remoteGatts = ConcurrentHashMap<String, BluetoothGatt>()
+    private val mtuByAddress = ConcurrentHashMap<String, Int>()
     private val remoteChars = ConcurrentHashMap<String, BluetoothGattCharacteristic>()
-    private var isStarted = false
+    @Volatile private var opening = false
+    @Volatile private var isStarted = false
 
     override fun getPluginName(): String = "PocketPartyBLE"
 
     override fun getPluginSignals(): Set<SignalInfo> = setOf(
+        SignalInfo("ble_ready", String::class.java),
         SignalInfo("on_ble_packet", ByteArray::class.java),
         SignalInfo("on_peer_found", Int::class.javaObjectType, String::class.java, Int::class.javaObjectType)
     )
 
-    @SuppressLint("MissingPermission")
+    private fun permissions(): Array<String> =
+        if (Build.VERSION.SDK_INT >= 31) arrayOf("android.permission.BLUETOOTH_SCAN", "android.permission.BLUETOOTH_ADVERTISE", "android.permission.BLUETOOTH_CONNECT")
+        else arrayOf("android.permission.ACCESS_FINE_LOCATION")
+
+    @Synchronized
+    private fun finishOpening(message: String) {
+        if (!opening) return
+        opening = false
+        if (message.isNotEmpty()) runCatching { stop_ble() }
+        emitSignal("ble_ready", message)
+    }
+
     @UsedByGodot
-    fun start_ble() {
-        if (isStarted) return
-        val adapter = bluetoothAdapter ?: return
-        if (!adapter.isEnabled) return
-        isStarted = true
-        startGattServer()
-        startAdvertising(adapter)
-        startScanning(adapter)
+    fun prepare_ble() {
+        val screen = activity ?: run { emitSignal("ble_ready", "Uygulama açıkken tekrar dene."); return }
+        screen.runOnUiThread {
+            if (opening) return@runOnUiThread
+            opening = true
+            val missing = permissions().filter { screen.checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
+            if (missing.isNotEmpty()) screen.requestPermissions(missing.toTypedArray(), 4306)
+            else openRadio()
+        }
+    }
+
+    override fun onMainRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
+        if (requestCode != 4306 || !opening) return
+        if (grantResults.isEmpty() || grantResults.any { it != PackageManager.PERMISSION_GRANTED }) {
+            finishOpening("Bluetooth izni verilmedi. Tekrar dene veya uygulama ayarlarından izni aç.")
+        } else openRadio()
+    }
+
+    private fun legacyLocationEnabled(): Boolean {
+        val screen = activity ?: return false
+        val location = screen.getSystemService(Context.LOCATION_SERVICE) as android.location.LocationManager
+        return if (Build.VERSION.SDK_INT >= 28) location.isLocationEnabled else
+            location.isProviderEnabled(android.location.LocationManager.GPS_PROVIDER) || location.isProviderEnabled(android.location.LocationManager.NETWORK_PROVIDER)
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun openRadio() {
+        try {
+            val adapter = bluetoothAdapter
+            when {
+                adapter == null -> finishOpening("Bu cihazda Bluetooth bulunamadı.")
+                !adapter.isEnabled -> finishOpening("Bluetooth kapalı. Açıp tekrar dene.")
+                adapter.bluetoothLeScanner == null || adapter.bluetoothLeAdvertiser == null -> finishOpening("Bu cihaz Bluetooth lobi yayını yapamıyor.")
+                Build.VERSION.SDK_INT in 23..30 && !legacyLocationEnabled() -> finishOpening("Yakındaki cihazları bulmak için cihaz ayarlarında Konum’u aç.")
+                isStarted -> finishOpening("")
+                else -> {
+                    isStarted = true
+                    startGattServer()
+                    if (gattServer == null) finishOpening("Bluetooth yayını başlatılamadı.")
+                    android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                        if (opening && isStarted) finishOpening("Bluetooth yanıt vermedi. Tekrar dene.")
+                    }, 12000)
+                }
+            }
+        } catch (e: RuntimeException) { finishOpening("Bluetooth açılamadı. İzinleri ve Bluetooth ayarını kontrol et.") }
     }
 
     @SuppressLint("MissingPermission")
@@ -55,13 +108,14 @@ class PocketPartyBLE(godot: Godot) : GodotPlugin(godot) {
     fun stop_ble() {
         if (!isStarted) return
         isStarted = false
-        bluetoothAdapter?.bluetoothLeScanner?.stopScan(scanCallback)
-        bluetoothAdapter?.bluetoothLeAdvertiser?.stopAdvertising(advertiseCallback)
-        remoteGatts.values.forEach { it.close() }
+        runCatching { bluetoothAdapter?.bluetoothLeScanner?.stopScan(scanCallback) }
+        runCatching { bluetoothAdapter?.bluetoothLeAdvertiser?.stopAdvertising(advertiseCallback) }
+        remoteGatts.values.forEach { runCatching { it.close() } }
         remoteGatts.clear()
+        mtuByAddress.clear()
         remoteChars.clear()
         subscribedCentrals.clear()
-        gattServer?.close()
+        runCatching { gattServer?.close() }
         gattServer = null
     }
 
@@ -69,19 +123,36 @@ class PocketPartyBLE(godot: Godot) : GodotPlugin(godot) {
     @UsedByGodot
     fun send_ble_packet(packet: ByteArray) {
         if (packet.isEmpty()) return
+        if (!isStarted) return
+        try { sendFrames(packet) } catch (_: SecurityException) { stop_ble() }
+    }
+
+    override fun onMainDestroy() {
+        opening = false
+        stop_ble()
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun sendFrames(packet: ByteArray) {
         val localChar = localCharacteristic
         val server = gattServer
         if (localChar != null && server != null) {
-            localChar.value = packet
             for (device in subscribedCentrals) {
-                server.notifyCharacteristicChanged(device, localChar, false)
+                val maxBytes = (((mtuByAddress[device.address] ?: 23) - 3) / 16 * 16).coerceAtLeast(16)
+                for (offset in packet.indices step maxBytes) {
+                    localChar.value = packet.copyOfRange(offset, (offset + maxBytes).coerceAtMost(packet.size))
+                    if (!server.notifyCharacteristicChanged(device, localChar, false)) break
+                }
             }
         }
         for ((addr, gatt) in remoteGatts) {
             val ch = remoteChars[addr] ?: continue
             ch.writeType = BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE
-            ch.value = packet
-            gatt.writeCharacteristic(ch)
+            val maxBytes = ((mtuByAddress[addr] ?: 23) - 3) / 16 * 16
+            for (offset in packet.indices step maxBytes.coerceAtLeast(16)) {
+                ch.value = packet.copyOfRange(offset, (offset + maxBytes.coerceAtLeast(16)).coerceAtMost(packet.size))
+                if (!gatt.writeCharacteristic(ch)) break
+            }
         }
     }
 
@@ -98,7 +169,7 @@ class PocketPartyBLE(godot: Godot) : GodotPlugin(godot) {
         ch.addDescriptor(BluetoothGattDescriptor(CCCD_UUID, BluetoothGattDescriptor.PERMISSION_WRITE or BluetoothGattDescriptor.PERMISSION_READ))
         localCharacteristic = ch
         service.addCharacteristic(ch)
-        gattServer?.addService(service)
+        if (gattServer?.addService(service) != true) finishOpening("Bluetooth servisi başlatılamadı.")
     }
 
     @SuppressLint("MissingPermission")
@@ -106,7 +177,7 @@ class PocketPartyBLE(godot: Godot) : GodotPlugin(godot) {
         val settings = AdvertiseSettings.Builder()
             .setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_LOW_LATENCY)
             .setConnectable(true)
-            .setTxPowerLevel(AdvertiseSettings.TX_POWER_HIGH)
+            .setTxPowerLevel(AdvertiseSettings.ADVERTISE_TX_POWER_HIGH)
             .build()
         val data = AdvertiseData.Builder()
             .setIncludeDeviceName(false)
@@ -122,11 +193,17 @@ class PocketPartyBLE(godot: Godot) : GodotPlugin(godot) {
         adapter.bluetoothLeScanner?.startScan(listOf(filter), settings, scanCallback)
     }
 
-    private val advertiseCallback = object : AdvertiseCallback() {}
+    private val advertiseCallback = object : AdvertiseCallback() {
+        override fun onStartSuccess(settingsInEffect: AdvertiseSettings) { if (isStarted) finishOpening("") }
+        override fun onStartFailure(errorCode: Int) { finishOpening("Bluetooth lobi yayını açılamadı (kod $errorCode).") }
+    }
 
     private val scanCallback = object : ScanCallback() {
         @SuppressLint("MissingPermission")
+        override fun onScanFailed(errorCode: Int) { finishOpening("Bluetooth taraması açılamadı (kod $errorCode).") }
+        @SuppressLint("MissingPermission")
         override fun onScanResult(callbackType: Int, result: ScanResult) {
+            if (!isStarted) return
             val device = result.device ?: return
             val addr = device.address
             if (!remoteGatts.containsKey(addr)) {
@@ -143,7 +220,7 @@ class PocketPartyBLE(godot: Godot) : GodotPlugin(godot) {
         @SuppressLint("MissingPermission")
         override fun onConnectionStateChange(gatt: BluetoothGatt, status: Int, newState: Int) {
             if (newState == BluetoothProfile.STATE_CONNECTED) {
-                gatt.discoverServices()
+                if (!gatt.requestMtu(185)) gatt.discoverServices()
             } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
                 val addr = gatt.device.address
                 remoteChars.remove(addr)
@@ -152,6 +229,11 @@ class PocketPartyBLE(godot: Godot) : GodotPlugin(godot) {
         }
 
         @SuppressLint("MissingPermission")
+        override fun onMtuChanged(gatt: BluetoothGatt, mtu: Int, status: Int) {
+            if (status == BluetoothGatt.GATT_SUCCESS) mtuByAddress[gatt.device.address] = mtu
+            gatt.discoverServices()
+        }
+
         override fun onServicesDiscovered(gatt: BluetoothGatt, status: Int) {
             if (status != BluetoothGatt.GATT_SUCCESS) return
             val service = gatt.getService(SERVICE_UUID) ?: return
@@ -172,6 +254,22 @@ class PocketPartyBLE(godot: Godot) : GodotPlugin(godot) {
     }
 
     private val gattServerCallback = object : BluetoothGattServerCallback() {
+        @SuppressLint("MissingPermission")
+        override fun onServiceAdded(status: Int, service: BluetoothGattService) {
+            if (!isStarted || !opening) return
+            val adapter = bluetoothAdapter
+            if (adapter == null || status != BluetoothGatt.GATT_SUCCESS) {
+                finishOpening("Bluetooth lobi servisi açılamadı.")
+                return
+            }
+            try {
+                startScanning(adapter)
+                startAdvertising(adapter)
+            } catch (e: RuntimeException) { finishOpening("Bluetooth taraması veya yayını açılamadı.") }
+        }
+        override fun onMtuChanged(device: BluetoothDevice, mtu: Int) {
+            mtuByAddress[device.address] = mtu
+        }
         @SuppressLint("MissingPermission")
         override fun onCharacteristicWriteRequest(
             device: BluetoothDevice, requestId: Int, characteristic: BluetoothGattCharacteristic,
@@ -196,3 +294,5 @@ class PocketPartyBLE(godot: Godot) : GodotPlugin(godot) {
         }
     }
 }
+
+

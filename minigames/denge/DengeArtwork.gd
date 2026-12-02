@@ -9,7 +9,7 @@ const YELLOW: Color = Color("#e6ef28")
 const MINT: Color = Color("#7be0ad")
 
 var local_ball: Vector2 = Vector2.ZERO
-var peer_ball: Vector2 = Vector2.ZERO
+var peer_balls: Array[Vector2] = []
 var tilt_vec: Vector2 = Vector2.ZERO
 var wind_vec: Vector2 = Vector2.ZERO
 var is_active: bool = false
@@ -22,7 +22,7 @@ var _shake_time: float = 0.0
 
 func reset_motion() -> void:
 	local_ball = Vector2.ZERO
-	peer_ball = Vector2.ZERO
+	peer_balls.clear()
 	tilt_vec = Vector2.ZERO
 	wind_vec = Vector2.ZERO
 	is_fallen = false
@@ -71,10 +71,11 @@ func _draw() -> void:
 		var w_end: Vector2 = center + wind_vec.limit_length(1.0) * (radius * 0.45)
 		draw_line(center, w_end, Color(1.0, 0.463, 0.416, 0.55), 3.0, true)
 
-	# Peer ghost ball
-	var peer_px: Vector2 = center + peer_ball * (radius - 14.0)
-	draw_circle(peer_px, 11.0, Color(0.482, 0.878, 0.678, 0.85))
-	draw_arc(peer_px, 11.0, 0.0, TAU, 24, NAVY, 2.5, true)
+	var colors: Array[Color] = [MINT, Color("#ffac80"), Color("#c4adff")]
+	for index: int in range(peer_balls.size()):
+		var peer_px: Vector2 = center + peer_balls[index] * (radius - 14.0)
+		draw_circle(peer_px, 11.0, colors[index % colors.size()])
+		draw_arc(peer_px, 11.0, 0.0, TAU, 24, NAVY, 2.5, true)
 
 	# Local player ball
 	var ball_radius: float = 18.0

@@ -1,7 +1,7 @@
 extends Control
 ## Shown once at app launch. Load the menu while its poster is on screen.
 const MENU_PATH: String = "res://menu/PartyMenu.tscn"
-const MIN_DISPLAY_SECONDS: float = 0.65
+const MIN_DISPLAY_SECONDS: float = 1.16
 
 @onready var error_message: Label = %ErrorMessage
 @onready var retry_button: Button = %Retry
@@ -17,6 +17,10 @@ func _ready() -> void:
 	if preferences.load(PartyProfile.CONFIG_PATH) == OK:
 		_reduced_motion = bool(preferences.get_value("profile", "reduced_motion", false))
 	retry_button.pressed.connect(_request_menu)
+	if not _reduced_motion:
+		$Logo.modulate.a = 0.0
+		$Wordmark.modulate.a = 0.0
+		_animate_brand.call_deferred()
 	_request_menu()
 
 func _request_menu() -> void:
@@ -37,7 +41,7 @@ func _process(delta: float) -> void:
 	_elapsed += delta
 	if _loading or _transitioning or _menu_scene == null:
 		return
-	if _elapsed >= MIN_DISPLAY_SECONDS:
+	if _elapsed >= (0.50 if _reduced_motion else MIN_DISPLAY_SECONDS):
 		_open_menu()
 
 func _input(event: InputEvent) -> void:
@@ -68,3 +72,18 @@ func _show_error() -> void:
 	error_message.show()
 	retry_button.show()
 	retry_button.grab_focus()
+
+func _animate_brand() -> void:
+	var logo: Control = $Logo
+	var wordmark: Control = $Wordmark
+	logo.pivot_offset = logo.size * 0.5
+	wordmark.pivot_offset = wordmark.size * 0.5
+	logo.scale = Vector2.ONE * 0.80
+	logo.rotation = -0.10
+	wordmark.scale = Vector2.ONE * 0.98
+	var intro: Tween = create_tween().set_parallel()
+	intro.tween_property(logo, "modulate:a", 1.0, 0.28)
+	intro.tween_property(logo, "scale", Vector2.ONE, 0.57).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	intro.tween_property(logo, "rotation", 0.0, 0.52).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	intro.tween_property(wordmark, "modulate:a", 1.0, 0.38).set_delay(0.20)
+	intro.tween_property(wordmark, "scale", Vector2.ONE, 0.36).set_delay(0.20)

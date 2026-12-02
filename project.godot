@@ -28,6 +28,7 @@ config/icon="res://assets/branding/pp-icon.png"
 
 PartyNetworkBridge="*res://autoload/PartyNetworkBridge.gd"
 SensorGestureController="*res://autoload/SensorGestureController.gd"
+PartyAudio="*res://autoload/PartyAudio.gd"
 
 [display]
 
@@ -41,3 +42,12 @@ window/handheld/orientation=1
 
 environment/defaults/default_clear_color=Color(0.0313726, 0.105882, 0.615686, 1)
 textures/vram_compression/import_etc2_astc=true
+
+[input_devices]
+
+sensors/enable_accelerometer=true
+
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/ble_android/plugin.cfg")

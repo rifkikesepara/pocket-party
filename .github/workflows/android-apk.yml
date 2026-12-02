@@ -1,0 +1,45 @@
+name: Pocket Party Android APK
+on: workflow_dispatch
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    env:
+      GODOT_VERSION: 4.7.2
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - name: Install Godot and Android templates
+        shell: bash
+        run: |
+          set -eu
+          tag="${GODOT_VERSION}-stable"
+          url="https://github.com/godotengine/godot/releases/download/$tag"
+          curl -fLsS "$url/Godot_v${tag}_linux.x86_64.zip" -o "$RUNNER_TEMP/editor.zip"
+          unzip -q "$RUNNER_TEMP/editor.zip" -d "$RUNNER_TEMP"
+          mv "$RUNNER_TEMP/Godot_v${tag}_linux.x86_64" "$RUNNER_TEMP/godot"
+          chmod +x "$RUNNER_TEMP/godot"
+          curl -fLsS "$url/Godot_v${tag}_export_templates.tpz" -o "$RUNNER_TEMP/templates.zip"
+          tpl="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
+          mkdir -p "$tpl"
+          unzip -joq "$RUNNER_TEMP/templates.zip" 'templates/android*' 'templates/version.txt' -d "$tpl"
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+      - name: Build and check APK
+        shell: bash
+        run: |
+          set -eu
+          mkdir -p build
+          "$RUNNER_TEMP/godot" --headless --editor --import
+          "$RUNNER_TEMP/godot" --headless --install-android-build-template --export-debug Android build/PocketParty.apk
+          "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest print build/PocketParty.apk > "$RUNNER_TEMP/manifest.xml"
+          grep -q org.godotengine.plugin.v2.PocketPartyBLE "$RUNNER_TEMP/manifest.xml"
+          grep -q android.permission.BLUETOOTH_SCAN "$RUNNER_TEMP/manifest.xml"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" dex packages --defined-only build/PocketParty.apk > "$RUNNER_TEMP/classes.txt"
+          grep -q com.pocketparty.ble.PocketPartyBLE "$RUNNER_TEMP/classes.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PocketParty-Android
+          path: build/PocketParty.apk

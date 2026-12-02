@@ -1,0 +1,511 @@
+[Kültür]
+? Düşünen Adam heykelinin sanatçısı kimdir?|Auguste Rodin|Claude Monet|Camille Pissarro|Edgar Degas
+? İnci Küpeli Kız tablosunu kim yaptı?|Johannes Vermeer|Rembrandt|Vincent van Gogh|Pieter Bruegel
+? Yıldızlı Gece tablosunu kim yaptı?|Vincent van Gogh|Paul Cézanne|Henri Matisse|Salvador Dalí
+? Belleğin Azmi tablosunu kim yaptı?|Salvador Dalí|Pablo Picasso|Edvard Munch|Gustav Klimt
+? Guernica hangi ressama aittir?|Pablo Picasso|Diego Velázquez|Francisco Goya|Joan Miró
+? Mona Lisa hangi müzede sergilenir?|Louvre|Prado|Uffizi|Rijksmuseum
+? Minyatür sanatında ne yapılır?|Küçük ayrıntılı resimler|Taş heykeller|Kumaş baskıları|Metal kakmalar
+? Ebru deseni önce neyin üzerinde oluşturulur?|Su|Tahta|Bez|Cam
+? Kemençe hangi tür çalgıdır?|Yaylı|Vurmalı|Üflemeli|Tuşlu
+? Ney hangi tür çalgıdır?|Üflemeli|Yaylı|Vurmalı|Tuşlu
+? Bir eseri orkestra için düzenleme işine ne denir?|Orkestrasyon|Restorasyon|Tipografi|Dramaturji
+? Dört Mevsim konçertolarını kim besteledi?|Antonio Vivaldi|Johann Sebastian Bach|Wolfgang Amadeus Mozart|Frédéric Chopin
+? Kuğu Gölü balesinin bestecisi kimdir?|Pyotr İlyiç Çaykovski|Sergey Prokofyev|İgor Stravinski|Nikolay Rimski-Korsakov
+? Küçük Prens kitabını kim yazdı?|Antoine de Saint-Exupéry|Jules Verne|Victor Hugo|Albert Camus
+? Don Kişot’un yazarı kimdir?|Miguel de Cervantes|Lope de Vega|Federico García Lorca|José Saramago
+? Sefiller romanının yazarı kimdir?|Victor Hugo|Émile Zola|Gustave Flaubert|Honoré de Balzac
+? Kürk Mantolu Madonna’yı kim yazdı?|Sabahattin Ali|Ahmet Hamdi Tanpınar|Oğuz Atay|Orhan Kemal
+? İnce Memed’in yazarı kimdir?|Yaşar Kemal|Kemal Tahir|Orhan Pamuk|Halit Ziya Uşaklıgil
+? Saatleri Ayarlama Enstitüsü’nün yazarı kimdir?|Ahmet Hamdi Tanpınar|Peyami Safa|Sait Faik Abasıyanık|Reşat Nuri Güntekin
+? Çalıkuşu romanının yazarı kimdir?|Reşat Nuri Güntekin|Halide Edib Adıvar|Yakup Kadri Karaosmanoğlu|Refik Halit Karay
+? Mahmut ile Yezida oyununu kim yazdı?|Murathan Mungan|Haldun Taner|Turgut Özakman|Güngör Dilmen
+? Keşanlı Ali Destanı’nı kim yazdı?|Haldun Taner|Aziz Nesin|Orhan Asena|Melih Cevdet Anday
+? Karagöz’ün geleneksel sahne arkadaşı kimdir?|Hacivat|Meddah|Kavuklu|Pişekâr
+? Haiku şiir biçimi hangi ülkeyle ilişkilidir?|Japonya|Hindistan|Mısır|İspanya
+? Sagrada Família’yla tanınan mimar kimdir?|Antoni Gaudí|Gustave Eiffel|Frank Lloyd Wright|Le Corbusier
+? Pisa Kulesi hangi ülkededir?|İtalya|Fransa|Yunanistan|Portekiz
+? Tac Mahal hangi şehirdedir?|Agra|Mumbai|Kalküta|Jaipur
+? Fado hangi ülkeyle özdeşleşir?|Portekiz|İtalya|Arjantin|İrlanda
+? Flamenko en çok hangi İspanyol bölgesiyle özdeşleşir?|Endülüs|Galiçya|Katalonya|Asturias
+? Hat sanatı hangisiyle ilgilenir?|Güzel yazı|Cam üfleme|Ahşap oyma|Sahne dekoru
+# Türk alfabesi kaç harften oluşur?|29
+# Türk alfabesinde kaç ünlü harf vardır?|8
+# Standart nota portesinde kaç çizgi vardır?|5
+# Batı müziğinin eşit aralıklı sisteminde bir oktav kaç yarım sestir?|12
+# Standart bir piyano kaç tuşludur?|88
+# Klasik bir kemanda kaç tel vardır?|4
+# Standart akustik gitarda kaç tel vardır?|6
+# Yaylı çalgılar dörtlüsünde standart olarak kaç viyola vardır?|1
+# Vivaldi’nin Dört Mevsim eseri kaç konçertodan oluşur?|4
+# Puccini’nin Tosca operası kaç perdelidir?|3
+# Saygun’un Yunus Emre Oratoryosu kaç bölümden oluşur?|3
+# Arap alfabesinde standart olarak kaç harf vardır?|28
+# Rus alfabesi kaç harflidir?|33
+# Modern Yunanca alfabesi kaç harflidir?|24
+# Bir sonede geleneksel olarak kaç dize bulunur?|14
+# Bir dörtlük kaç dizeden oluşur?|4
+# Bir beyit kaç dizeden oluşur?|2
+# Standart sudoku tablosu kaç hücreden oluşur?|81
+# Satranç tahtasında kaç siyah kare vardır?|32
+# Jokerler hariç standart iskambil destesi kaç karttır?|52
+# Standart bir zarın karşılıklı yüzlerindeki noktalar toplam kaç eder?|7
+# Prag Astronomik Saati’nin gösterisinde kaç havari figürü vardır?|12
+# Eyfel Kulesi hangi yıl açıldı?|1889
+# Küçük Prens ilk kez hangi yıl yayımlandı?|1943
+# Orhan Pamuk Nobel Edebiyat Ödülü’nü hangi yıl aldı?|2006
+# Karagöz UNESCO Temsili Liste’ye hangi yıl kaydedildi?|2009
+# Dede Korkut mirası UNESCO Temsili Liste’ye hangi yıl kaydedildi?|2018
+# Klasik bir limerick şiiri kaç dizeden oluşur?|5
+# Bir milenyum kaç yıldır?|1000
+# Roma rakamlarında M’nin değeri kaçtır?|1000
+[Sinema]
+? E.T. filmini kim yönetti?|Steven Spielberg|George Lucas|James Cameron|Ridley Scott
+? İlk Yıldız Savaşları filmini kim yönetti?|George Lucas|Irvin Kershner|Steven Spielberg|Ron Howard
+? Jurassic Park’ın uyarlandığı romanı kim yazdı?|Michael Crichton|Stephen King|Arthur C. Clarke|Isaac Asimov
+? The Truman Show’da Truman’ı kim canlandırır?|Jim Carrey|Tom Hanks|Robin Williams|Steve Martin
+? Forrest Gump’ı kim canlandırdı?|Tom Hanks|Kevin Costner|Harrison Ford|Richard Gere
+? Matrix’te Neo’yu kim canlandırır?|Keanu Reeves|Brad Pitt|Val Kilmer|Christian Bale
+? Geleceğe Dönüş’te zaman makinesi hangi otomobile kurulmuştur?|DeLorean|Mustang|Corvette|MINI
+? Gladyatör’de Maximus’u kim canlandırır?|Russell Crowe|Joaquin Phoenix|Colin Farrell|Mel Gibson
+? Ölü Ozanlar Derneği’nde öğretmen Keating’i kim oynar?|Robin Williams|Dustin Hoffman|Jack Nicholson|Bill Murray
+? Kayıp Balık Nemo’da Nemo hangi tür balıktır?|Palyaço balığı|Japon balığı|Kılıç balığı|Melek balığı
+? Oyuncak Hikâyesi’ndeki kovboyun adı nedir?|Woody|Buzz|Rex|Andy
+? Shrek’in eşek arkadaşının Türkçe adı nedir?|Eşek|Çizmeli Kedi|Prens|Zencefilli Kurabiye
+? Ratatouille’de yemek yapan farenin adı nedir?|Remy|Alfredo|Émile|Anton
+? WALL·E’nin yanında gördüğümüz beyaz robotun adı nedir?|EVE|HAL|R2-D2|TARS
+? Coco’daki müzik tutkunu çocuğun adı nedir?|Miguel|Héctor|Ernesto|Dante
+? Ruhların Kaçışı’nı kim yönetti?|Hayao Miyazaki|Isao Takahata|Satoshi Kon|Mamoru Hosoda
+? Komşum Totoro’yu hangi stüdyo üretti?|Studio Ghibli|Pixar|Aardman|Laika
+? Parazit filminin yönetmeni kimdir?|Bong Joon-ho|Park Chan-wook|Lee Chang-dong|Hong Sang-soo
+? Tatlı Hayat filminin yönetmeni kimdir?|Federico Fellini|Vittorio De Sica|Michelangelo Antonioni|Roberto Rossellini
+? Modern Zamanlar’ı kim yönetti?|Charlie Chaplin|Buster Keaton|Harold Lloyd|Orson Welles
+? The Grand Budapest Hotel’i kim yönetti?|Wes Anderson|Paul Thomas Anderson|Tim Burton|Richard Linklater
+? Yüzüklerin Efendisi film üçlemesini kim yönetti?|Peter Jackson|Alfonso Cuarón|Guillermo del Toro|Sam Raimi
+? Jaws filmindeki ana tehdit nedir?|Köpek balığı|Timsah|Yılan|Ahtapot
+? Hababam Sınıfı’nın edebî kaynağını kim yazdı?|Rıfat Ilgaz|Aziz Nesin|Muzaffer İzgü|Haldun Taner
+? Tosun Paşa’da Şaban’ı kim canlandırır?|Kemal Sunal|Şener Şen|Adile Naşit|Münir Özkul
+? Babam ve Oğlum’un yönetmeni kimdir?|Çağan Irmak|Yavuz Turgul|Nuri Bilge Ceylan|Zeki Demirkubuz
+? Eşkıya filminde Baran’ı kim canlandırır?|Şener Şen|Uğur Yücel|Tarık Akan|Kadir İnanır
+? Kış Uykusu’nu kim yönetti?|Nuri Bilge Ceylan|Semih Kaplanoğlu|Reha Erdem|Yeşim Ustaoğlu
+? Hogwarts müdürü Albus’un soyadı nedir?|Dumbledore|Snape|Weasley|Malfoy
+? Karayip Korsanları’nda Jack Sparrow’u kim canlandırır?|Johnny Depp|Orlando Bloom|Geoffrey Rush|Javier Bardem
+# İlk Yıldız Savaşları filminin yapım yılı nedir?|1977
+# Jurassic Park’ın ilk filminin yapım yılı nedir?|1993
+# E.T. filminin yapım yılı nedir?|1982
+# Geleceğe Dönüş’ün ilk filminin yapım yılı nedir?|1985
+# Forrest Gump’ın yapım yılı nedir?|1994
+# Matrix’in ilk filminin yapım yılı nedir?|1999
+# James Cameron’ın Titanik filminin yapım yılı nedir?|1997
+# Titanik 1998 töreninde kaç Oscar kazandı?|11
+# Peter Jackson’ın Yüzüklerin Efendisi dizisi kaç filmden oluşur?|3
+# Kralın Dönüşü 2004 töreninde kaç Oscar kazandı?|11
+# The Truman Show’un yapım yılı nedir?|1998
+# Kayıp Balık Nemo’nun yapım yılı nedir?|2003
+# İlk Oyuncak Hikâyesi filminin yapım yılı nedir?|1995
+# İlk Shrek filminin yapım yılı nedir?|2001
+# Ratatouille’in yapım yılı nedir?|2007
+# WALL·E’nin yapım yılı nedir?|2008
+# Coco’nun yapım yılı nedir?|2017
+# Komşum Totoro’nun Japonya’daki ilk gösterim yılı nedir?|1988
+# Ruhların Kaçışı’nın Japonya’daki ilk gösterim yılı nedir?|2001
+# Parazit filmi 2020 töreninde kaç Oscar kazandı?|4
+# Modern Zamanlar’ın yapım yılı nedir?|1936
+# The Grand Budapest Hotel’in yapım yılı nedir?|2014
+# Kış Uykusu hangi yıl Cannes’da Altın Palmiye kazandı?|2014
+# 12 Angry Men filminde kaç jüri üyesi vardır?|12
+# Yedi Samuray’da köyü kaç samuray savunur?|7
+# Apollo 13 filminde Ay’a doğru yola çıkan mürettebat kaç kişidir?|3
+# Orijinal Geleceğe Dönüş serisi kaç uzun metraj filmden oluşur?|3
+# Fantastik Canavarlar hariç ana Harry Potter serisinde kaç film vardır?|8
+# İlk Oscar töreni hangi yıl düzenlendi?|1929
+# 1937 yapımı filmde Pamuk Prenses kaç cüceyle tanışır?|7
+[Bilim]
+? Güneş’e en yakın gezegen hangisidir?|Merkür|Venüs|Dünya|Mars
+? Güneş Sistemi’nin en büyük gezegeni hangisidir?|Jüpiter|Satürn|Uranüs|Neptün
+? Kızıl Gezegen diye bilinen gezegen hangisidir?|Mars|Venüs|Merkür|Dünya
+? Dünya’nın doğal uydusu hangisidir?|Ay|Europa|Titan|Triton
+? Satürn’ün en büyük uydusu hangisidir?|Titan|Io|Europa|Phobos
+? Güneş enerjisini başlıca hangi süreçle üretir?|Nükleer füzyon|Nükleer fisyon|Kimyasal yanma|Kütleçekimsel sürtünme
+? Işığı bir tayfa ayırmak için hangi araç kullanılabilir?|Prizma|Pusula|Barometre|Termometre
+? Elektrik direncinin SI birimi nedir?|Ohm|Volt|Watt|Amper
+? Elektrik akımının SI birimi nedir?|Amper|Ohm|Volt|Joule
+? Kuvvetin SI birimi nedir?|Newton|Pascal|Watt|Hertz
+? Frekansın SI birimi nedir?|Hertz|Lümen|Tesla|Kelvin
+? Ses hangi ortamda yayılmaz?|Boşluk|Su|Hava|Çelik
+? Ozon hangi elementten oluşur?|Oksijen|Hidrojen|Azot|Karbon
+? Altının kimyasal sembolü nedir?|Au|Ag|Al|Ar
+? Gümüşün kimyasal sembolü nedir?|Ag|Au|Si|Hg
+? Sodyum klorürün formülü nedir?|NaCl|KCl|CaO|NaOH
+? Atmosferimizde hacimce en bol gaz hangisidir?|Azot|Oksijen|Argon|Karbondioksit
+? Hangi kan hücreleri oksijen taşır?|Alyuvarlar|Akyuvarlar|Trombositler|Nöronlar
+? İnsülin üreten organ hangisidir?|Pankreas|Dalak|Karaciğer|Böbrek
+? DNA’da adeninle hangi baz eşleşir?|Timin|Guanin|Sitozin|Urasil
+? Bitkilerin yeşil görünmesini sağlayan başlıca pigment nedir?|Klorofil|Melanin|Hemoglobin|Miyoglobin
+? Yeryüzü malzemesinin aşınarak taşınmasına ne denir?|Erozyon|Süblimleşme|Işıma|Mayalanma
+? Kayaçların oluşumu ve bileşimini inceleyen alan hangisidir?|Petroloji|Entomoloji|Oşinografi|Mikrobiyoloji
+? Deprem dalgalarını hangi bilim dalı inceler?|Sismoloji|Meteoroloji|Paleontoloji|Ekoloji
+? Buzun doğrudan su buharına dönüşmesine ne denir?|Süblimleşme|Yoğuşma|Donma|Erime
+? Hangi hayvan memelidir?|Yunus|Ahtapot|Timsah|Balina köpekbalığı
+? Kanat çırparak uçabilen memeli grubu hangisidir?|Yarasalar|Uçan sincaplar|Lemurlar|Kangurular
+? Bir örümcek hangi gruptadır?|Örümceğimsiler|Böcekler|Kabuklular|Yumuşakçalar
+? Karbondioksitte C hangi elementi temsil eder?|Karbon|Kalsiyum|Klor|Kobalt
+? Gökkuşağında renkleri ayıran temel etken hangisidir?|Işığın renge göre farklı kırılması|Dünya’nın dönüşü|Havanın ısınması|Ay’ın yansıması
+# Güneş Sistemi’nde kaç gezegen vardır?|8
+# Mars’ın kaç doğal uydusu vardır?|2
+# Dünya Güneş’e yakınlık sıralamasında kaçıncı gezegendir?|3
+# Güneş Sistemi’nde kaç karasal gezegen vardır?|4
+# Apollo 11 Ay’a hangi yıl indi?|1969
+# Hubble Uzay Teleskobu hangi yıl fırlatıldı?|1990
+# Bir su molekülünde toplam kaç atom bulunur?|3
+# Metan molekülünde kaç hidrojen atomu bulunur?|4
+# Ozon molekülünde kaç oksijen atomu vardır?|3
+# Karbonun atom numarası kaçtır?|6
+# Demirin atom numarası kaçtır?|26
+# Altının atom numarası kaçtır?|79
+# Helyumun atom numarası kaçtır?|2
+# Oksijenin atom numarası kaçtır?|8
+# Standart basınçta saf su kaç santigrat derecede donar?|0
+# Standart basınçta saf su yaklaşık kaç santigrat derecede kaynar?|100
+# 25 °C’de saf suyun nötr pH değeri kaçtır?|7
+# Bir metrede kaç milimetre vardır?|1000
+# Bir kilometrekarede kaç metrekare vardır?|1000000
+# Bir metreküpte kaç litre vardır?|1000
+# Işık boşlukta saniyede yaklaşık kaç kilometre yol alır? Tam kilometre yaz.|299792
+# Dünya’nın ekvator çevresi yaklaşık kaç kilometredir? Tam kilometre yaz.|40075
+# İnsan kalbinde kaç odacık vardır?|4
+# İnsanın tipik vücut hücresinde toplam kaç kromozom vardır?|46
+# Yirmilik dişler dâhil tipik yetişkin diş sayısı kaçtır?|32
+# Tipik yetişkin insan iskeletinde kaç kemik vardır?|206
+# Yetişkin bir böceğin normalde kaç bacağı vardır?|6
+# Bir örümceğin normalde kaç bacağı vardır?|8
+# Ahtapotun kaç kalbi vardır?|3
+# Kelvin ve santigrat ölçeklerinin sıfır noktaları arasında yaklaşık kaç derece fark vardır?|273
+[Spor]
+? Olimpiyat halkaları simgesinde hangi halka rengi yoktur?|Turuncu|Sarı|Yeşil|Kırmızı
+? İlk modern Olimpiyatlar hangi kentte düzenlendi?|Atina|Paris|Londra|Roma
+? İlk Kış Olimpiyatları hangi kentte düzenlendi?|Chamonix|Oslo|Innsbruck|Sapporo
+? 2022 Erkekler FIFA Dünya Kupası hangi ülkede yapıldı?|Katar|Rusya|Japonya|Brezilya
+? 2002 Erkekler FIFA Dünya Kupası’nı hangi iki ülke düzenledi?|Güney Kore ve Japonya|İspanya ve Portekiz|İtalya ve Fransa|Belçika ve Hollanda
+? 1930’daki ilk Erkekler FIFA Dünya Kupası’nı kim kazandı?|Uruguay|Arjantin|Brezilya|İtalya
+? 1966 Erkekler FIFA Dünya Kupası’nı kim kazandı?|İngiltere|Batı Almanya|Portekiz|İtalya
+? 1986 Erkekler FIFA Dünya Kupası’nı kim kazandı?|Arjantin|Brezilya|Meksika|Fransa
+? 1998 Erkekler FIFA Dünya Kupası’nı kim kazandı?|Fransa|Almanya|Hollanda|İtalya
+? 2002 Erkekler FIFA Dünya Kupası’nda üçüncü kimdi?|Türkiye|Güney Kore|İspanya|Senegal
+? Voleybolda libero nasıl ayırt edilir?|Farklı forma rengiyle|Başına kask takmasıyla|Kaptanlık bandıyla|Farklı top kullanmasıyla
+? Teniste oyun skoru 40-40 olduğunda ne denir?|Deuce|Ace|Break|Let
+? Çim kortta oynanan Grand Slam hangisidir?|Wimbledon|Roland-Garros|US Open|Avustralya Açık
+? Roland-Garros hangi kortta oynanır?|Toprak|Çim|Buz|Parke
+? Tour de France genel klasman lideri hangi renk mayoyu giyer?|Sarı|Yeşil|Mavi|Siyah
+? NBA’in açılımındaki B hangi sporu temsil eder?|Basketbol|Beyzbol|Badminton|Boks
+? Yüksek atlamada barın sırt üstü geçildiği teknik hangisidir?|Fosbury flop|O’Brien tekniği|Çift axel|Vuruş tekniği
+? Maraton hangi atletizm grubundadır?|Yol koşusu|Atma|Atlama|Yürüyüş
+? Yüzme karışık yarışında hangi stil vardır?|Kelebek|Kurbağa atlama|Yan takla|Sualtı hokeyi
+? Boksta kısa molalar ne zaman verilir?|Rauntlar arasında|Her yumruktan sonra|Her puandan sonra|Sadece maç sonunda
+? Buz hokeyinde oyuncular neyi kaleye sokmaya çalışır?|Pak|Tenis topu|Voleybol topu|Diskus
+? Curling’de takım arkadaşları taşın önünde ne kullanır?|Süpürge|Raket|Eldivenle top|Kürek
+? Dünya Sağırlar Olimpiyatları’nın İngilizce adı nedir?|Deaflympics|Youth Olympic Games|Special Olympics|Invictus Games
+? Satrançta iki kare ileri, bir kare yana gidebilen taş hangisidir?|At|Fil|Vezir|Kale
+? Satrançta şah kurtuluşu olmayan tehdide girince ne olur?|Mat|Pat|Rok|Terfi
+? Golfte bir deliği par değerinden bir vuruş azıyla bitirmek nedir?|Birdie|Bogey|Eagle|Albatros
+? Sumo hangi ülkeyle özdeşleşir?|Japonya|Tayland|İtalya|Brezilya
+? Judo sporunun kurucusu kimdir?|Jigoro Kano|Morihei Ueshiba|Bruce Lee|Gichin Funakoshi
+? Hangi spor üç farklı disiplini tek yarışta birleştirir?|Triatlon|Eskrim|Halter|Atıcılık
+? Korfbolun amacı nedir?|Topu yüksek sepetten geçirmek|Topu ağ üzerinden göndermek|Topu sopayla deliğe sürmek|Taşı buzda hedefe kaydırmak
+# Olimpiyat simgesi kaç halkadan oluşur?|5
+# İlk modern Olimpiyat Oyunları hangi yıl yapıldı?|1896
+# İlk Kış Olimpiyatları hangi yıl yapıldı?|1924
+# İlk erkekler FIFA Dünya Kupası turnuvasına kaç takım katıldı?|13
+# 2022 Erkekler FIFA Dünya Kupası’nda kaç takım vardı?|32
+# Türkiye 2002 Erkekler FIFA Dünya Kupası’nı kaçıncı tamamladı?|3
+# 1970 Erkekler FIFA Dünya Kupası finalinde Brezilya, İtalya’ya kaç gol attı?|4
+# Büyükler futbolunda kayıp zaman ve uzatma hariç maç kaç dakikadır?|90
+# Futbolda penaltı noktası kale çizgisinden yaklaşık kaç metre uzaktadır?|11
+# Standart futbolda bir takım sahaya en fazla kaç oyuncuyla başlar?|11
+# Basketbolda bir takım aynı anda sahada kaç oyuncu bulundurur?|5
+# FIBA basketbolunda bir çeyrek kaç dakikadır?|10
+# NBA’de normal bir çeyrek kaç dakikadır?|12
+# Basketbolda başarılı bir serbest atış kaç puandır?|1
+# Salon voleybolunda takım başına sahada kaç oyuncu bulunur?|6
+# Plaj voleybolunda takım başına sahada kaç oyuncu bulunur?|2
+# Standart salon voleybolu maçını kazanmak için kaç set almak gerekir?|3
+# Yılda kaç Grand Slam tenis turnuvası vardır?|4
+# Standart tekler tenis maçında kortta kaç oyuncu vardır?|2
+# Maratonun resmî uzunluğu kaç metredir?|42195
+# Yarı maratonun resmî uzunluğu en yakın tam metreyle kaçtır?|21098
+# Atletizm dekatlonu kaç branştan oluşur?|10
+# Atletizm heptatlonu kaç branştan oluşur?|7
+# Olimpik uzun kulvar yüzme havuzu kaç metre uzunluğundadır?|50
+# Su topunda standart oyunda bir takım suya en fazla kaç oyuncuyla girer?|7
+# Olimpiyat eskriminde kaç silah dalı vardır?|3
+# Satranç maçı başlarken tahtada toplam kaç taş vardır?|32
+# Standart golf turu kaç deliktir?|18
+# Buz hokeyinde normal süre kaç devredir?|3
+# Olimpik okçulukta klasik yay bireysel hedefi kaç metre uzaktadır?|70
+[Tarih]
+? Türkiye Cumhuriyeti’nin ilk cumhurbaşkanı kimdir?|Mustafa Kemal Atatürk|İsmet İnönü|Celâl Bayar|Cemal Gürsel
+? Osmanlı’nın başkentliğini Bursa’dan sonra hangi kent üstlendi?|Edirne|İznik|Konya|Manisa
+? İstanbul’u 1453’te fetheden padişah kimdir?|II. Mehmed|I. Murad|II. Bayezid|I. Süleyman
+? Malazgirt Savaşı’nda Selçuklu ordusunu kim yönetti?|Alp Arslan|Melikşah|Tuğrul Bey|I. Kılıç Arslan
+? Lozan Antlaşması hangi ülkede imzalandı?|İsviçre|Fransa|Belçika|Avusturya
+? Çanakkale kara çıkarmaları hangi yarımadada gerçekleşti?|Gelibolu|Datça|Kapıdağ|Biga
+? Gize’deki Büyük Piramit hangi hükümdar için yapıldı?|Keops|Ramses II|Tutankhamun|Akhenaton
+? Rosetta Taşı hangi antik yazının çözümlenmesine yardım etti?|Mısır hiyeroglifleri|Runik yazı|Orhun yazısı|Brahmi yazısı
+? Yazıyı geliştiren en eski Mezopotamya uygarlıklarından biri hangisidir?|Sümerler|Vikingler|Kartacalılar|Mayalar
+? Hammurabi Kanunları hangi uygarlıkla ilişkilidir?|Babil|Hitit|Urartu|Likya
+? Truva antik kenti günümüzde hangi ildedir?|Çanakkale|Edirne|Manisa|Antalya
+? Göbeklitepe hangi ilimizdedir?|Şanlıurfa|Gaziantep|Mardin|Adıyaman
+? Pompei’yi MS 79’da hangi yanardağ örttü?|Vezüv|Etna|Stromboli|Olimpos
+? Roma’nın ilk imparatoru Augustus’un önceden yaygın adı nedir?|Octavianus|Nero|Traianus|Constantinus
+? Kartaca’nın Roma’ya karşı savaşan ünlü komutanı kimdir?|Hannibal|Scipio|Perikles|Leonidas
+? Büyük İskender’in öğretmeni olarak bilinen filozof kimdir?|Aristoteles|Sokrates|Herakleitos|Epikuros
+? Magna Carta hangi krallıkta kabul edildi?|İngiltere|İskoçya|Fransa|Portekiz
+? Rönesans’ın erken merkezlerinden Floransa hangi ülkededir?|İtalya|Fransa|İspanya|Almanya
+? Luther’in Reform hareketi hangi kentteki ilk faaliyetleriyle anılır?|Wittenberg|Berlin|Münih|Heidelberg
+? Bastille Baskını hangi ülkede gerçekleşti?|Fransa|İtalya|Almanya|İngiltere
+? Waterloo’da yenilen Fransız imparatoru kimdir?|Napolyon Bonapart|III. Napolyon|XIV. Louis|XVI. Louis
+? Özgürlük Heykeli’ni ABD’ye kim hediye etti?|Fransa|Hollanda|İngiltere|İspanya
+? Titanic ilk yolcu seferine hangi ülkeden başladı?|Birleşik Krallık|İrlanda|Fransa|ABD
+? Birinci Dünya Savaşı’nı tetikleyen suikast hangi kentte oldu?|Saraybosna|Belgrad|Viyana|Budapeşte
+? 1929 ekonomik krizinin simge borsa çöküşü nerede yaşandı?|New York|Londra|Paris|Roma
+? İkinci Dünya Savaşı sonrasında duvarla bölünen şehir hangisidir?|Berlin|Varşova|Viyana|Prag
+? İlk insanlı uzay uçuşunu kim yaptı?|Yuri Gagarin|Neil Armstrong|Alan Shepard|John Glenn
+? Ay yüzeyine ilk ayak basan insan kimdir?|Neil Armstrong|Buzz Aldrin|Yuri Gagarin|Michael Collins
+? Soğuk Savaş’ta ABD’nin başlıca rakibi hangi devletti?|Sovyetler Birliği|İtalya|İspanya|Japonya
+? Küba Füze Krizi sırasında ABD başkanı kimdi?|John F. Kennedy|Richard Nixon|Dwight Eisenhower|Lyndon B. Johnson
+# İstanbul Osmanlı tarafından hangi yıl fethedildi?|1453
+# Malazgirt Savaşı hangi yıl yapıldı?|1071
+# Türkiye Büyük Millet Meclisi hangi yıl açıldı?|1920
+# Türkiye Cumhuriyeti hangi yıl ilan edildi?|1923
+# Lozan Barış Antlaşması hangi yıl imzalandı?|1923
+# Montrö Boğazlar Sözleşmesi hangi yıl imzalandı?|1936
+# Türkiye’de Latin esaslı Türk alfabesi hangi yıl kabul edildi?|1928
+# Türkiye’de Soyadı Kanunu hangi yıl kabul edildi?|1934
+# Türkiye NATO’ya hangi yıl katıldı?|1952
+# Birinci Dünya Savaşı hangi yıl başladı?|1914
+# Birinci Dünya Savaşı’nda Batı Cephesi ateşkesi hangi yıl yürürlüğe girdi?|1918
+# İkinci Dünya Savaşı Avrupa’da hangi yıl başladı?|1939
+# Japonya İkinci Dünya Savaşı’nın bitiminde resmî teslim belgesini hangi yıl imzaladı?|1945
+# Birleşmiş Milletler hangi yıl kuruldu?|1945
+# Berlin Duvarı hangi yıl geçişlere açıldı?|1989
+# Doğu ve Batı Almanya hangi yıl birleşti?|1990
+# Fransız Devrimi’nin başlangıcı sayılan yıl nedir?|1789
+# ABD Bağımsızlık Bildirgesi hangi yıl kabul edildi?|1776
+# Magna Carta ilk kez hangi yıl mühürlendi?|1215
+# Kristof Kolomb’un ilk seferi Karayipler’e hangi yıl ulaştı?|1492
+# Waterloo Muharebesi hangi yıl yapıldı?|1815
+# Süveyş Kanalı hangi yıl resmen açıldı?|1869
+# Titanic hangi yıl battı?|1912
+# İlk yapay uydu Sputnik 1 hangi yıl fırlatıldı?|1957
+# Yuri Gagarin ilk insanlı uzay uçuşunu hangi yıl yaptı?|1961
+# Küba Füze Krizi hangi yıl yaşandı?|1962
+# Avrupa Birliği’ni kuran Maastricht Antlaşması hangi yıl yürürlüğe girdi?|1993
+# Sovyetler Birliği hangi yıl dağıldı?|1991
+# Özgürlük Heykeli New York’ta hangi yıl açıldı?|1886
+# Pompei’yi örten Vezüv patlaması milattan sonra hangi yıl oldu?|79
+
+[Kültür]
+?1 Hamlet’i kim yazdı?|William Shakespeare|Charles Dickens|Mark Twain|Oscar Wilde
+?1 Notre-Dame de Paris’nin yazarı kimdir?|Victor Hugo|Jules Verne|Alexandre Dumas|Marcel Proust
+?1 Peter Pan’ın yaratıcısı kimdir?|J. M. Barrie|Charles Dickens|Lewis Carroll|Roald Dahl
+?1 Romeo ve Juliet’in hikâyesi ağırlıklı olarak hangi kentte geçer?|Verona|Napoli|Palermo|Torino
+?1 Saz ailesinin Türk halk müziğinde öne çıkan üyesi hangisidir?|Bağlama|Trombon|Arp|Korno
+?1 Japon kâğıt katlama sanatının adı nedir?|Origami|Ikebana|Haiku|Kabuki
+?1 Kanaviçe hangi el işiyle ilişkilidir?|Nakış|Çömlekçilik|Cam üfleme|Taş yontma
+?2 Alice Harikalar Diyarında’nın yazarı kimdir?|Lewis Carroll|Rudyard Kipling|Roald Dahl|A. A. Milne
+?2 Moby Dick’in yazarı kimdir?|Herman Melville|Jack London|Edgar Allan Poe|Nathaniel Hawthorne
+?2 Dönüşüm adlı eserin yazarı kimdir?|Franz Kafka|Thomas Mann|Hermann Hesse|Stefan Zweig
+?2 Suç ve Ceza’nın yazarı kimdir?|Fyodor Dostoyevski|Lev Tolstoy|Anton Çehov|Nikolay Gogol
+?2 Semaver adlı öykü kitabı kime aittir?|Sait Faik Abasıyanık|Sabahattin Ali|Memduh Şevket Esendal|Aziz Nesin
+?2 Seramik ürünlerde fırınlama sonrası camsı yüzey oluşturan kaplama nedir?|Sır|Astar kumaş|Cila bezi|Tül
+?2 Klasik bale topluluğundaki dansçıların birlikte hareket eden grubuna ne denir?|Corps de ballet|Libretto|Uvertür|Arpej
+?3 Las Meninas tablosu hangi ressamın eseridir?|Diego Velázquez|El Greco|Francisco Goya|Bartolomé Esteban Murillo
+?3 Mavi Süvari sanat grubuyla ilişkilendirilen ressam hangisidir?|Vasili Kandinski|Jan van Eyck|Edward Hopper|Jean-François Millet
+?3 Pierre Menard, Don Quijote Yazarı adlı öyküyü kim yazdı?|Jorge Luis Borges|Julio Cortázar|Gabriel García Márquez|Mario Vargas Llosa
+?3 Bülbülü Öldürmek romanının yazarı kimdir?|Harper Lee|Toni Morrison|Flannery O’Connor|Sylvia Plath
+?3 Carmen operasının bestecisi kimdir?|Georges Bizet|Giacomo Puccini|Giuseppe Verdi|Camille Saint-Saëns
+?3 Yunan alfabesinde omega hangi konumdadır?|Son harf|İlk harf|İkinci harf|Büyük harfi olmayan tek işaret
+#1 Bir üçlü müzik topluluğunda kaç icracı vardır?|3
+#1 Düet kaç ses veya icracı için yazılır?|2
+#1 Bir yüzyıl kaç yıldır?|100
+#1 12 hayvanlı Çin takviminin hayvan döngüsü kaç yılda tamamlanır?|12
+#1 A4 kâğıdının uzun kenarı kaç milimetredir?|297
+#1 Klasik Batı müziğinde bir oktavda kaç farklı doğal nota adı vardır?|7
+#1 Bir düzine çizim ile yarım düzine çizim toplam kaç eder?|18
+#2 Bir septet kaç icracıdan oluşur?|7
+#2 Yaylı çalgılar dörtlüsünde standart düzen kaç keman içerir?|2
+#2 Yazılan Roma sayısı XL kaçtır?|40
+#2 Roma rakamıyla XC hangi sayıdır?|90
+#2 Standart bir dominoda çift-altılı takım kaç taştan oluşur?|28
+#2 Türkiye’de klasik tavlada her oyuncu oyun başında kaç pul kullanır?|15
+#2 Klasik Rubik küpün merkezler dâhil görünen renkli kareleri toplam kaçtır?|54
+#3 Don Kişot’un birinci bölümü ilk kez hangi yıl yayımlandı?|1605
+#3 Charles Dickens’ın Bir Noel Şarkısı kitabı ilk kez hangi yıl yayımlandı?|1843
+#3 Mary Shelley’nin Frankenstein romanının ilk baskısı hangi yıldadır?|1818
+#3 Oscar Wilde’ın Dorian Gray’in Portresi romanının genişletilmiş kitap baskısı hangi yıl yayımlandı?|1891
+#3 Edvard Munch’un Ulusal Müze’deki Çığlık tablosu hangi yılda yapıldı?|1893
+#3 Pablo Picasso Guernica’yı hangi yıl yaptı?|1937
+[Sinema]
+?1 Batman’in şehri hangisidir?|Gotham|Metropolis|Smallville|Atlantis
+?1 Superman’in doğduğu gezegen hangisidir?|Krypton|Tatooine|Pandora|Vulcan
+?1 Buzz Lightyear hangi animasyon serisinin karakteridir?|Oyuncak Hikâyesi|Arabalar|Buz Devri|Kung Fu Panda
+?1 Buz Devri’ndeki meşe palamudu peşindeki karakter kimdir?|Scrat|Sid|Diego|Manny
+?1 Kung Fu Panda’nın başkarakterinin adı nedir?|Po|Shifu|Tai Lung|Oogway
+?1 Aslan Kral’ın başkarakteri hangisidir?|Simba|Timon|Pumbaa|Zazu
+?1 Arabalar serisindeki yarış arabası Lightning’in Türkçe adı nedir?|Şimşek McQueen|Kral|Mater|Doc Hudson
+?2 Arıza ve arızayı çözmeye çalışan astronotları anlatan 1995 filmi hangisidir?|Apollo 13|Gravity|Moon|Solaris
+?2 The Dark Knight’ta Joker’i kim canlandırır?|Heath Ledger|Jack Nicholson|Jared Leto|Cillian Murphy
+?2 Inception’da Cobb’u kim oynar?|Leonardo DiCaprio|Joseph Gordon-Levitt|Tom Hardy|Christian Bale
+?2 The Social Network’ü kim yönetti?|David Fincher|Aaron Sorkin|David Lynch|Christopher Nolan
+?2 Avatar’ın 2009 filminin yönetmeni kimdir?|James Cameron|Peter Jackson|Michael Bay|Gore Verbinski
+?2 The Muppet Christmas Carol’da Scrooge’u kim oynar?|Michael Caine|Patrick Stewart|Jim Carrey|Bill Murray
+?2 Amélie filminde başrolü kim oynar?|Audrey Tautou|Juliette Binoche|Marion Cotillard|Isabelle Huppert
+?3 Cinema Paradiso’nun yönetmeni kimdir?|Giuseppe Tornatore|Sergio Leone|Bernardo Bertolucci|Nanni Moretti
+?3 Rashomon filmini kim yönetti?|Akira Kurosawa|Yasujirō Ozu|Kenji Mizoguchi|Hirokazu Koreeda
+?3 A Separation filminin yönetmeni kimdir?|Asghar Farhadi|Abbas Kiarostami|Jafar Panahi|Majid Majidi
+?3 The Seventh Seal’in yönetmeni kimdir?|Ingmar Bergman|Carl Theodor Dreyer|Lars von Trier|Roy Andersson
+?3 The 400 Blows filmi hangi yönetmene aittir?|François Truffaut|Jean-Luc Godard|Agnès Varda|Alain Resnais
+?3 Butch Cassidy and the Sundance Kid’de Sundance Kid’i kim oynar?|Robert Redford|Paul Newman|Steve McQueen|Clint Eastwood
+#1 Indiana Jones ve Kutsal Hazine Avcıları’nın yapım yılı nedir?|1981
+#1 Kayıp Balık Dori’nin yapım yılı nedir?|2016
+#1 Frozen / Karlar Ülkesi’nin ilk uzun metraj filminin yapım yılı nedir?|2013
+#1 İki saatlik bir film kaç dakikadır?|120
+#1 Pixar’ın Up / Yukarı Bak filminin yapım yılı nedir?|2009
+#1 Toy Story 2’nin yapım yılı nedir?|1999
+#1 Bir yönetmen 24 kare/saniye ile 10 saniyelik bir çekim yaparsa toplam kaç kare oluşur?|240
+#2 The Dark Knight filminin yapım yılı nedir?|2008
+#2 Inception filminin yapım yılı nedir?|2010
+#2 İlk Avatar filminin yapım yılı nedir?|2009
+#2 Amélie filminin yapım yılı nedir?|2001
+#2 İlk Aslan Kral animasyonunun yapım yılı nedir?|1994
+#2 Kung Fu Panda’nın ilk filminin yapım yılı nedir?|2008
+#2 İlk Buz Devri filminin yapım yılı nedir?|2002
+#3 Rashomon filminin Japonya’daki ilk gösterim yılı nedir?|1950
+#3 Yedi Samuray’ın Japonya’daki ilk gösterim yılı nedir?|1954
+#3 Yaygın özgün yapım yılına göre The Seventh Seal hangi yıldandır?|1957
+#3 The 400 Blows’un ilk gösterim yılı nedir?|1959
+#3 Yaratık serisinin Ridley Scott imzalı ilk filminin yapım yılı nedir?|1979
+#3 2001: A Space Odyssey’nin yapım yılı nedir?|1968
+[Bilim]
+?1 Bir sıvının gaz hâline dönüşmesine ne denir?|Buharlaşma|Donma|Yoğuşma|Süblimleşme
+?1 Vücudun kanı pompalayan organı hangisidir?|Kalp|Böbrek|Akciğer|Karaciğer
+?1 Oksijenin kimyasal sembolü hangisidir?|O|Ox|Om|Og
+?1 Aşağıdakilerden hangisi bir yıldızdır?|Güneş|Mars|Jüpiter|Neptün
+?1 Pusula iğnesi Dünya’nın hangi özelliğine tepki verir?|Manyetik alanına|Rüzgârlarına|Kütleçekimine|Yağışına
+?1 Güneş ışığı boşlukta nasıl yayılır?|Elektromanyetik dalga olarak|Ses dalgası olarak|Su akıntısıyla|Yalnızca havası olan yerde
+?1 Bir buzdolabındaki buzun suya dönüşmesi hangi hâl değişimidir?|Erime|Donma|Yoğuşma|Süblimleşme
+?2 Mıknatısın iki benzer kutbu birbirine yaklaştırılırsa ne olur?|Birbirini iter|Birbirini çeker|Birleşip tek kutup olur|İkisi de ısınır
+?2 Dünya atmosferindeki hava basıncını hangi alet ölçer?|Barometre|Sismometre|Ampermetre|Oskiloskop
+?2 Birçok yarasa türü karanlıkta yön bulmak için hangi yöntemi kullanır?|Yankıyla konumlama|Manyetik çizgileri görme|Işığı bükme|Statik elektrikle dokunma
+?2 Vulkanolog neyi inceler?|Volkanları|Göktaşlarını|Bakterileri|Kemikleri
+?2 Proteinleri oluşturan temel birimler hangileridir?|Amino asitler|Nükleotitler|Yağ asitleri|Monosakkaritler
+?2 Standart atmosfer hacminin baskın iki gazı hangileridir?|Azot ve oksijen|Hidrojen ve helyum|Karbondioksit ve argon|Oksijen ve hidrojen
+?2 Süt ve yoğurt arasındaki dönüşümde hangi süreç role sahiptir?|Mayalanma|Elektroliz|Damıtma|Süblimleşme
+?3 Radyoaktivite için SI birimi hangisidir?|Becquerel|Sievert|Gray|Tesla
+?3 Bir malzemedeki atom düzlemlerini inceleyen X ışını tekniği hangisidir?|Kırınım|Ultrason|Polarimetri|Santrifüj
+?3 Dünya’dan fırlatılan bir cismin tekrar dönmemesi için gereken asgari ideal sürate ne denir?|Kaçış hızı|Ses hızı|Son hız|Işık hızı
+?3 Bitki hücresinde ışık enerjisi hangi organelde kimyasal enerjiye çevrilir?|Kloroplast|Ribozom|Golgi aygıtı|Lizozom
+?3 Gama ışınlarının hangi özelliği görünür ışıktan daha büyüktür?|Frekansı|Boşluktaki hızı|Dalga boyu|Foton başına dinlenim kütlesi
+?3 Yoğunluğu aynı olan nesneler aynı sıvıda yüzüyorsa hangisinin batan hacim oranı daha büyüktür?|Oranları eşittir|Kütlesi büyük olanın|Kütlesi küçük olanın|Şekli daha düz olanın
+#1 Bir kilogramda kaç gram vardır?|1000
+#1 Bir santimetrede kaç milimetre vardır?|10
+#1 Bir saatte kaç saniye vardır?|3600
+#1 Bir günlük süre kaç saattir?|24
+#1 Bir litre kaç mililitredir?|1000
+#1 Dünya yörüngesini yaklaşık kaç günde tamamlar? En yakın gün sayısını yaz.|365
+#1 İnsanda bir çift böbrek kaç böbrek demektir?|2
+#2 Bir karbondioksit molekülünde toplam kaç atom vardır?|3
+#2 Standart bir üçgenin iç açılarının toplamı kaç derecedir?|180
+#2 Bir tam daire kaç derecedir?|360
+#2 Periyodik tabloda lityumun atom numarası kaçtır?|3
+#2 Neonun atom numarası kaçtır?|10
+#2 Silisyumun atom numarası kaçtır?|14
+#2 Bir insanın tipik somatik hücresindeki kromozom çiftleri kaçtır?|23
+#3 Gümüşün atom numarası kaçtır?|47
+#3 Bakırın atom numarası kaçtır?|29
+#3 Standart atmosfer basıncı kaç paskaldır?|101325
+#3 Bir elektronvolt yaklaşık 1,6 × 10 üzeri eksi kaç joule eder? Üssün büyüklüğünü yaz.|19
+#3 Deniz seviyesinde ses, 20 °C kuru havada yaklaşık saniyede kaç metre yol alır?|343
+#3 Oda sıcaklığında camdaki ışık hızı boşluktaki hızının yaklaşık üçte ikisiyse, saniyede kaç bin kilometredir?|200
+[Spor]
+?1 Türkiye liglerinde futbol takımına kırmızı kart gösterildiğinde kartı kim gösterir?|Hakem|Kaleci|Teknik direktör|Kaptan
+?1 Basketbol maçında sahaya koyulan topu nereye atmak puan getirir?|Potaya|File altına|Kale çizgisine|Yan çizginin dışına
+?1 Masa tenisinde raketle vurulan nesne nedir?|Top|Pak|Disk|Frizbi
+?1 Jimnastikte sporcu hangi hareketle 360 derece döner?|Tam dönüş|Yarım dönüş|Çeyrek dönüş|Esneme
+?1 Tenis maçı hangi ekipmanla oynanır?|Raket|Kürek|Krampon ve sopa|Golf sopası
+?1 Bisiklet yol yarışlarında sürücüler neyin üstünde yarışır?|Bisiklet|Motosiklet|Scooter|Kaykay
+?1 Yüzme yarışlarında sporcuları ayıran şeritlerin adı nedir?|Kulvar|Servis alanı|Ofsayt çizgisi|Pota
+?2 2014 Erkekler FIFA Dünya Kupası’nı kim kazandı?|Almanya|Arjantin|Brezilya|Hollanda
+?2 2010 Erkekler FIFA Dünya Kupası hangi ülkede düzenlendi?|Güney Afrika|Fas|Mısır|Nijerya
+?2 2016 Yaz Olimpiyat Oyunları’nın ana ev sahibi kenti hangisidir?|Rio de Janeiro|São Paulo|Buenos Aires|Lima
+?2 Teniste rakip topa dokunamadan kazanılan servis sayısına ne denir?|Ace|Deuce|Let|Volley
+?2 Basketbolda top sürmeden fazladan adım atmaya ne denir?|Yürüme|Turnike|Perde|Ribaund
+?2 Maçta potadan seken topun kontrolünü kazanmaya ne denir?|Ribaund|Blok|Asist|Turnike
+?2 Eskrimde hangi silah kullanılır?|Flöre|Mızrak|Kargı|Disk
+?3 Tour de France’da dağ klasmanı lideri hangi mayoyu giyer?|Kırmızı puantiyeli|Sarı|Beyaz|Yeşil
+?3 Her yıl New York’ta düzenlenen tenis Grand Slam turnuvası hangisidir?|US Open|Wimbledon|Roland-Garros|Avustralya Açık
+?3 Artistik patinajdaki axel atlayışına adını veren Axel Paulsen hangi ülkelidir?|Norveç|İsveç|Finlandiya|Danimarka
+?3 Dünya Snooker Şampiyonası 1977’den itibaren Sheffield’de hangi tiyatroyla özdeşleşti?|Crucible Theatre|Royal Albert Hall|London Palladium|Old Vic
+?3 Voleybolda top filenin üst bandına değerek rakip alana geçerse standart oyunda ne olur?|Oyun sürebilir|Servis yeniden atılır|Her zaman sayı iptal olur|Oyuncu değişikliği yapılır
+?3 Bir binici at üzerinde slalom ve engel geçişi yerine önceden belirlenmiş desenleri sergilerse bu disiplin hangisidir?|Dresaj|Polo|Engel atlama|At yarışları
+#1 50 metrelik olimpik havuzda 100 metre yüzen biri kaç havuz boyu yüzer?|2
+#1 Altın, gümüş ve bronz birlikte kaç farklı madalya rengi eder?|3
+#1 Bir futbol maçında iki takım da 11 kişi başlarsa ilk düdükte sahada toplam kaç futbolcu vardır?|22
+#1 Salon voleybolunda iki tam takımın sahadaki oyuncularının toplamı kaçtır?|12
+#1 Eşit uzunluklu iki turluk bir yarışın ilk turu, toplam mesafenin yüzde kaçıdır?|50
+#1 Bir basketbol takımının iki isabetli üçlüğü toplam kaç puandır?|6
+#1 4 × 100 metre bayrak yarışı toplam kaç metredir?|400
+#2 Londra’nın 2012’ye kadar ev sahipliği yaptığı Yaz Olimpiyatlarının toplam sayısı kaçtır?|3
+#2 Erkekler FIFA Dünya Kupası hangi yılda Rusya’da düzenlendi?|2018
+#2 Standart masa tenisinde bir oyun, iki sayı fark yoksa uzamak üzere, en az kaç puanda kazanılır?|11
+#2 Standart teniste bir puanın başında oyuncunun kaç servis denemesi vardır?|2
+#2 Bir olimpik uzun kulvar 200 metre yüzüşte yüzücü havuz boyunu kaç kez tamamlar?|4
+#2 Bir 400 metre pistte 1600 metre kaç tam tur eder?|4
+#2 Futbolda 5–3 biten maçta toplam kaç gol atılmıştır?|8
+#3 Kadınların modern Olimpiyatlarda ilk kez yarıştığı yıl nedir?|1900
+#3 Erkekler FIFA Dünya Kupası finali 1986’da Arjantin’in Batı Almanya’ya karşı kaç gol atmasıyla bitti?|3
+#3 Modern triatlonun olimpik standart bisiklet etabı kaç kilometredir?|40
+#3 Modern triatlonun olimpik standart koşu etabı kaç kilometredir?|10
+#3 400 metrelik standart pistte 10.000 metre koşu kaç tam turdur?|25
+#3 İlk Kış Olimpiyatları ile ilk modern Yaz Olimpiyatları arasında kaç yıl vardır?|28
+[Tarih]
+?1 İstanbul’un fethedildiği yıl hangi yüzyıldadır?|15. yüzyıl|12. yüzyıl|14. yüzyıl|16. yüzyıl
+?1 Cumhuriyet Bayramı Türkiye’de hangi gün kutlanır?|29 Ekim|19 Mayıs|23 Nisan|30 Ağustos
+?1 Türkiye’nin başkentinin adı nedir?|Ankara|İstanbul|İzmir|Bursa
+?1 Antik Olimpiyatlar hangi uygarlıkla ilişkilidir?|Antik Yunan|Vikingler|Aztekler|Fenikeliler
+?1 Orhun Yazıtları adını hangi coğrafi unsurdan alır?|Nehir|Dağ|Göl|Deniz
+?1 Büyük Çin Seddi hangi ülkededir?|Çin|Japonya|Hindistan|Kore
+?1 Anıtkabir nerede bulunur?|Ankara|İstanbul|Samsun|İzmir
+?2 İzmir İktisat Kongresi hangi şehirde gerçekleşti?|İzmir|Ankara|Konya|Bursa
+?2 Troya Savaşı’nı anlatan İlyada geleneksel olarak kime atfedilir?|Homeros|Platon|Hesiodos|Herodotos
+?2 İpek Yolu tarihsel olarak en çok hangi tür faaliyeti temsil eder?|Ticaret|Denizaltı keşfi|Uzay yolculuğu|Buz pateni
+?2 Osmanlı’da Süleymaniye Külliyesi’nin başmimarı kimdir?|Mimar Sinan|Sedefkâr Mehmed Ağa|Mimar Kemaleddin|Vedat Tek
+?2 Miladi takvime adını veren papa hangisidir?|XIII. Gregorius|II. Ioannes Paulus|I. Leo|V. Pius
+?2 İkinci Dünya Savaşı’nda D-Day olarak anılan çıkarma nereye yapıldı?|Normandiya|Sicilya|Dunkerque|Sardinya
+?2 Orta Çağ’da İngiltere ile Fransa’nın uzun savaşlar dizisi ne olarak bilinir?|Yüz Yıl Savaşları|Otuz Yıl Savaşları|Yedi Yıl Savaşları|Güller Savaşı
+?3 Osmanlı ve Safeviler arasındaki 1514 savaşının adı nedir?|Çaldıran|Mercidabık|Ridaniye|Mohaç
+?3 1648 Vestfalya Antlaşmaları hangi savaşın sonuyla ilişkilendirilir?|Otuz Yıl Savaşı|Yedi Yıl Savaşı|Kırım Savaşı|Napolyon Savaşları
+?3 Berlin Duvarı yıkılmadan önce hangi kentin batı kesimini çevreliyordu?|Berlin|Hamburg|Dresden|Münih
+?3 İkinci Dünya Savaşı sonrası Bretton Woods’ta planlanan kuruluşlardan biri hangisidir?|Uluslararası Para Fonu|NATO|Avrupa Konseyi|ASEAN
+?3 Antik Roma’da Pön Savaşları’nın rakibi hangi devletti?|Kartaca|Babil|Persler|Urartu
+?3 Vasco da Gama’nın 1497’de başladığı ilk tarihî sefer hangi ülkenin denizcilik girişimiydi?|Portekiz|İspanya|İtalya|Hollanda
+#1 Anıtkabir’e Atatürk’ün naaşı hangi yıl nakledildi?|1953
+#1 Miladi takvimde 20. yüzyılın son yılı kaçtır?|2000
+#1 Miladi takvimde 21. yüzyılın ilk yılı kaçtır?|2001
+#1 Zafer Bayramı Türkiye’de ağustosun kaçıncı günü kutlanır?|30
+#1 Atatürk’ü Anma, Gençlik ve Spor Bayramı mayısın kaçıncı günü kutlanır?|19
+#1 Cumhuriyet Bayramı ekim ayının kaçıncı günü kutlanır?|29
+#1 Ulusal Egemenlik ve Çocuk Bayramı nisanın kaçıncı günüdür?|23
+#2 Ankara hangi yıl başkent ilan edildi?|1923
+#2 Atatürk Samsun’a hangi yıl çıktı?|1919
+#2 Türkiye’de ilk çok partili genel milletvekili seçimi hangi yıl yapıldı?|1946
+#2 Çanakkale Kara Muharebeleri hangi yıl başladı?|1915
+#2 Berlin Duvarı’nın inşası hangi yıl başladı?|1961
+#2 NATO’nun Kuzey Atlantik Antlaşması hangi yıl imzalandı?|1949
+#2 Pearl Harbor saldırısı hangi yıl oldu?|1941
+#3 Selçuklu Sultanı Alp Arslan’ın Malazgirt zaferinden 30 yıl sonra hangi yıla ulaşılır?|1101
+#3 Vestfalya Antlaşmaları hangi yıl imzalandı?|1648
+#3 Çaldıran Muharebesi hangi yıl yapıldı?|1514
+#3 Normandiya çıkarmasının başlangıç yılı nedir?|1944
+#3 İlk Viyana Kongresi’nin kapanış yılı nedir?|1815
+#3 Osmanlı Devleti’nin Mohaç Meydan Muharebesi hangi yıl oldu?|1526

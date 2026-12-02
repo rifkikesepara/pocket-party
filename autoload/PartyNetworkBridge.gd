@@ -1,5 +1,8 @@
 extends Node
 
+var prefer_wifi := false
+var access_error := ""
+
 signal peer_discovered(peer_id: int, peer_name: String, rssi: int)
 signal connected_to_table(local_id: int, is_host: bool)
 signal packet_received(sender_id: int, target_id: int, game_id: int, heading: int, seed_val: int, payload: PackedByteArray)
@@ -7,6 +10,9 @@ signal lan_peer_connected(peer_ip: String)
 signal transport_changed(mode_name: String)
 signal lobby_packet_received(sender_id: int, target_id: int, room_id: int, payload: PackedByteArray)
 
+signal avatar_fragment_received(sender: int, room_id: int, revision: int, stage: int, index: int, data: PackedByteArray)
+
+const AVATAR_PACKET: int = 5
 const PACKET_SIZE: int = 16
 const MOCK_BASE_PORT: int = 42420
 const LAN_PORT: int = 42425
@@ -32,6 +38,7 @@ var _mock_udp: PacketPeerUDP = PacketPeerUDP.new()
 var _mock_port_id: int = 0
 var _lan_udp: PacketPeerUDP = PacketPeerUDP.new()
 var _lan_peers: Dictionary = {}
+var _local_addresses: PackedStringArray
 var _ble_plugin: Object = null
 
 func _ready() -> void:
@@ -88,15 +95,32 @@ func _init_mock_network() -> void:
 func _init_native_ble() -> void:
 	if Engine.has_singleton("PocketPartyBLE"):
 		_ble_plugin = Engine.get_singleton("PocketPartyBLE")
-		_ble_plugin.connect("on_ble_packet", _on_raw_packet_arrived)
+		_ble_plugin.connect("on_ble_packet", _on_raw_packet_arrived, CONNECT_DEFERRED)
 		_ble_plugin.connect("on_peer_found", func(id: int, p_name: String, rssi: int) -> void:
 			connected_peers[id] = { "name": p_name, "rssi": rssi }
 			peer_discovered.emit(id, p_name, rssi)
-		)
-		call_deferred("switch_to_ble")
-	else:
+		, CONNECT_DEFERRED)
+
+	elif not OS.has_feature("mobile"):
 		push_warning("[PartyNetworkBridge] Native BLE eklentisi bulunamadı, LAN UDP test moduna geçiliyor.")
 		_init_lan_network()
+
+func prepare_lobby() -> bool:
+	access_error = ""
+	if is_mock_mode or is_pc_ble_bridge_mode:
+		return true
+	if prefer_wifi or _ble_plugin == null:
+		if not is_lan_mode:
+			switch_to_lan()
+		if not is_lan_mode:
+			access_error = "Yerel ağ açılamadı. Wi-Fi bağlantını kontrol et."
+		return is_lan_mode
+	if _ble_plugin.has_method("prepare_ble"):
+		_ble_plugin.call_deferred("prepare_ble")
+		access_error = await Signal(_ble_plugin, "ble_ready")
+		if not access_error.is_empty():
+			return false
+	return switch_to_ble()
 
 func switch_to_ble() -> bool:
 	if _ble_plugin == null:
@@ -132,6 +156,8 @@ func _init_lan_network() -> void:
 	set_local_player_id(default_id)
 	var err: Error = _lan_udp.bind(LAN_PORT, "0.0.0.0")
 	if err == OK:
+		_local_addresses = IP.get_local_addresses()
+		_lan_peers.clear()
 		_lan_udp.set_broadcast_enabled(true)
 		is_lan_mode = true
 		transport_changed.emit("LAN_UDP")
@@ -140,9 +166,10 @@ func _init_lan_network() -> void:
 		push_warning("[PartyNetworkBridge] LAN UDP portu bağlanamadı: %d" % LAN_PORT)
 
 func _process(_delta: float) -> void:
-	if is_mock_mode and _mock_udp.get_available_packet_count() > 0:
-		var raw: PackedByteArray = _mock_udp.get_packet()
-		_on_raw_packet_arrived(raw)
+	if is_mock_mode:
+		while _mock_udp.get_available_packet_count() > 0:
+			var raw: PackedByteArray = _mock_udp.get_packet()
+			_on_raw_packet_arrived(raw)
 	elif is_pc_ble_bridge_mode:
 		while _lan_udp.get_available_packet_count() > 0:
 			var raw: PackedByteArray = _lan_udp.get_packet()
@@ -153,6 +180,8 @@ func _process(_delta: float) -> void:
 			var raw: PackedByteArray = _lan_udp.get_packet()
 			var peer_ip: String = _lan_udp.get_packet_ip()
 			var peer_port: int = _lan_udp.get_packet_port()
+			if peer_ip in _local_addresses or peer_ip.is_empty():
+				continue
 			var key: String = "%s:%d" % [peer_ip, peer_port]
 			if not peer_ip.is_empty() and not _lan_peers.has(key):
 				_lan_peers[key] = { "ip": peer_ip, "port": peer_port }
@@ -214,7 +243,26 @@ func _broadcast_lan_packet(packet: PackedByteArray) -> void:
 	_lan_udp.set_dest_address("255.255.255.255", LAN_PORT)
 	_lan_udp.put_packet(packet)
 
-func _on_raw_packet_arrived(packet: PackedByteArray) -> void:
+func make_avatar_fragment(room_id: int, revision: int, stage: int, index: int, data: PackedByteArray) -> PackedByteArray:
+	var packet: PackedByteArray = PackedByteArray([AVATAR_PACKET, local_player_id, 255, stage, 0, 0, 0, 0, 0, 0])
+	packet.encode_u16(4, (revision << 11) | index)
+	packet.encode_u32(6, room_id)
+	packet.append_array(data)
+	packet.append(0)
+	packet[15] = _calculate_checksum(packet)
+	return packet
+
+func dispatch_avatar_fragments(packets: PackedByteArray) -> void:
+	if not packets.is_empty():
+		_dispatch_raw_packet(packets)
+
+func _on_raw_packet_arrived(data: PackedByteArray) -> void:
+	if data.is_empty() or data.size() % PACKET_SIZE != 0 or data.size() > PACKET_SIZE * 16:
+		return
+	for start: int in range(0, data.size(), PACKET_SIZE):
+		_read_packet(data.slice(start, start + PACKET_SIZE))
+
+func _read_packet(packet: PackedByteArray) -> void:
 	if packet.size() != PACKET_SIZE:
 		return
 	if packet.decode_u8(15) != _calculate_checksum(packet):
@@ -229,6 +277,10 @@ func _on_raw_packet_arrived(packet: PackedByteArray) -> void:
 	var heading: int = packet.decode_u16(4)
 	var seed_val: int = packet.decode_u32(6)
 	var payload: PackedByteArray = packet.slice(10, 15)
+	if packet[0] == AVATAR_PACKET:
+		if sender_id < 4 and target_id == 255 and game_id in [0, 1]:
+			avatar_fragment_received.emit(sender_id, seed_val, heading >> 11, game_id, heading & 2047, payload)
+		return
 	if packet[0] == PacketType.CALIBRATION and game_id == 0 and payload[0] >= LOBBY_PAYLOAD_MARKER:
 		lobby_packet_received.emit(sender_id, target_id, seed_val, payload)
 		return
@@ -240,3 +292,6 @@ func _calculate_checksum(packet: PackedByteArray) -> int:
 	for i: int in range(15):
 		xor_val ^= packet[i]
 	return xor_val
+
+
+

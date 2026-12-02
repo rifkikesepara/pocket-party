@@ -89,6 +89,7 @@ jobs:
       - name: Add Bluetooth Privacy Descriptions to Info.plist
         run: |
           for PLIST in $(find build/ios -name "*Info.plist"); do
+            /usr/libexec/PlistBuddy -c "Add :NSLocalNetworkUsageDescription string Pocket Party aynı Wi-Fi ağındaki oyuncuları bulur." "$PLIST" 2>/dev/null || true
             echo "Patching plist: $PLIST"
             /usr/libexec/PlistBuddy -c "Delete :NSBluetoothAlwaysUsageDescription" "$PLIST" 2>/dev/null || true
             /usr/libexec/PlistBuddy -c "Add :NSBluetoothAlwaysUsageDescription string 'Pocket Party uses Bluetooth to connect with nearby players.'" "$PLIST"
@@ -129,3 +130,4 @@ jobs:
         with:
           name: PocketParty-unsigned-ipa
           path: PocketParty-unsigned.ipa
+
