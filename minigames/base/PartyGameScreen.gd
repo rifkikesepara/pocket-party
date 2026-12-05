@@ -73,7 +73,10 @@ func _make_screen(title: String, accent: Color) -> void:
 	body.add_child(score_row)
 
 	stage = PanelContainer.new()
-	stage.add_theme_stylebox_override("panel", _box(accent, 22, 16))
+	if game_id!=8:
+		stage.add_theme_stylebox_override("panel",_box(Color.TRANSPARENT,0,0))
+	else:
+		stage.add_theme_stylebox_override("panel", _box(accent, 22, 16))
 	stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(stage)
 
@@ -103,9 +106,13 @@ func _make_screen(title: String, accent: Color) -> void:
 func _set_stage(title: String, note: String, accent: Color) -> void:
 	var changed: bool = headline.text != title
 	headline.text = title
+	if game_id!=8:
+		headline.add_theme_color_override("font_color",accent)
+		detail.add_theme_color_override("font_color",CREAM)
 	detail.text = note
 	detail.visible = not note.is_empty()
-	stage.add_theme_stylebox_override("panel", _box(accent, 22, 16))
+	if game_id==8:
+		stage.add_theme_stylebox_override("panel", _box(accent, 22, 16))
 	timer_bar.add_theme_stylebox_override("fill", _box(accent, 4, 0))
 	if changed and not prefer_reduced_motion:
 		if _reveal != null and _reveal.is_valid():

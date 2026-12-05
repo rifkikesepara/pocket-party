@@ -299,7 +299,7 @@ func _place(item:Control,spot:Vector2,extent:Vector2) -> void:
 	item.offset_top=-extent.y/2
 	item.offset_bottom=extent.y/2
 
-func _fly(start:Vector2, end:Vector2, delay:float, value:int, reveal:bool) -> void:
+func _fly(start:Vector2, end:Vector2, delay:float, value:int, reveal:bool) -> Tween:
 	var tile:=_face(-1 if reveal else value)
 	flights.add_child(tile)
 	tile.size=Vector2(74,109)
@@ -310,6 +310,7 @@ func _fly(start:Vector2, end:Vector2, delay:float, value:int, reveal:bool) -> vo
 	motion.tween_callback(tile.show)
 	motion.tween_method(_travel.bind(tile,start,end,value,reveal),0.0,1.0,0.48)
 	motion.tween_callback(tile.queue_free)
+	return motion
 
 func _travel(t:float,tile:CardFace,start:Vector2,end:Vector2,value:int,reveal:bool) -> void:
 	var progress:=smoothstep(0,1,t)
@@ -436,6 +437,8 @@ func present(data:PackedByteArray) -> void:
 	_options()
 
 func _cancel_pointer() -> void:
+	if picked>=0 and picked<hand_row.get_child_count():
+		hand_row.get_child(picked).get_child(0).show()
 	pointer_id=-2
 	picked=-1
 	sliding=false
@@ -471,7 +474,7 @@ func _pointer_down(id:int,point:Vector2) -> void:
 	var highest:=-1
 	for i in range(hand_row.get_child_count()):
 		var button:=hand_row.get_child(i) as Button
-		if button.get_global_rect().has_point(point) and button.z_index>=highest:
+		if button.get_child(0).visible and button.get_global_rect().has_point(point) and button.z_index>=highest:
 			picked=i
 			highest=button.z_index
 	if picked<0:
@@ -487,6 +490,7 @@ func _pointer_move(point:Vector2) -> void:
 		if absf(delta.x)>10 and absf(delta.x)>absf(delta.y):
 			sliding=true
 		elif delta.y < -9 and not hand_row.get_child(picked).disabled:
+			hand_row.get_child(picked).get_child(0).hide()
 			ghost=_face(view[14+picked])
 			flights.add_child(ghost)
 			ghost.size=Vector2(79,116)
@@ -506,11 +510,16 @@ func _pointer_up(point:Vector2,canceled:bool) -> void:
 	var tap:=not sliding and not dragged and point.distance_to(pointer_start)<12
 	var drop:=dragged and stage.get_global_rect().has_point(point)
 	var button:=hand_row.get_child(index) as Button
+	var returning:Tween
 	if dragged and not drop and not prefer_reduced_motion:
 		var start:=ghost.global_position+ghost.size*0.5-flights.global_position
 		var target:=button.global_position+button.size*0.5-flights.global_position
-		_fly(start,target,0,view[14+index],false)
+		returning=_fly(start,target,0,view[14+index],false)
 	_cancel_pointer()
+	if returning:
+		var face:=button.get_child(0) as CardFace
+		face.hide()
+		returning.tween_callback(face.show)
 	get_viewport().set_input_as_handled()
 	if canceled or button.disabled or not (tap or drop):
 		return
@@ -518,6 +527,7 @@ func _pointer_up(point:Vector2,canceled:bool) -> void:
 	if drop:
 		drop_origin=point
 		if view[14+index]<52:
+			hand_row.get_child(index).get_child(0).hide()
 			_play(0)
 
 func _select(index:int) -> void:

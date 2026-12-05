@@ -44,7 +44,7 @@ func _ready() -> void:
 	if team:
 		var duo := "%s ve %s +1" % [roster[winner],roster[(winner+2)%4]]
 		_set_stage(title if finished else duo, "Son tur: "+duo if finished else info, GOLD)
-	if series.current_game()==7 and series.village_winners:
+	if series.current_game() in [7,9] and series.village_winners:
 		var names:=PackedStringArray()
 		for id:int in roster:
 			if series.village_winners & (1<<id):

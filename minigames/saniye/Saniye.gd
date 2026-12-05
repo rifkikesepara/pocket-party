@@ -14,9 +14,18 @@ func _ready() -> void:
 	_make_screen("İÇİNDEN SAY",GOLD)
 	score_row.hide()
 	timer_bar.hide()
-	stop = _button("Durdur",MINT,32)
+	stop = _button("DUR",CREAM,36)
+	stop.custom_minimum_size=Vector2(148,148)
+	stop.size_flags_horizontal=Control.SIZE_SHRINK_CENTER
+	for state in ["normal","hover","pressed","focus"]:
+		var face:=_box(Color("#bd263e") if state=="pressed" else Color("#db344c"),74,8)
+		face.shadow_size=3 if state=="pressed" else 6
+		face.shadow_color=Color("#811e39")
+		stop.add_theme_stylebox_override(state,face)
+	for state in ["font_color","font_hover_color","font_pressed_color","font_focus_color"]:
+		stop.add_theme_color_override(state,CREAM)
 	stop.pressed.connect(_press)
-	actions.add_child(stop)
+	stage_content.add_child(stop)
 	stop.hide()
 	_set_stage("İÇİNDEN SAY","Hedef süreyi aklında tut. Geri sayım bitince içinden say ve düğmeye bas.",GOLD)
 

@@ -135,7 +135,7 @@ func _draw() -> void:
 	var fit: float = minf(size.x / 325.0, size.y / 214.0)
 	var glow: float = 0.0 if reduced_motion else sin(_clock * (5.0 + danger * 10.0))
 	var detail: Color = accent.lerp(Color("#ff6379"), danger)
-	_draw_stage(center, fit, detail, glow)
+	_draw_stage(center, fit)
 
 	if countdown > 0:
 		_draw_word(str(countdown), center, roundi(116.0 * fit), PAPER)
@@ -156,7 +156,7 @@ func _draw() -> void:
 		if show_swipe:
 			_draw_swipe()
 
-func _draw_stage(center: Vector2, fit: float, color: Color, glow: float) -> void:
+func _draw_stage(center: Vector2, fit: float) -> void:
 	var corners: PackedVector2Array = PackedVector2Array([
 		Vector2(-170, 35), Vector2(156, -105), Vector2(122, -47),
 		Vector2(168, -27), Vector2(-144, 104), Vector2(-103, 48),
@@ -164,8 +164,6 @@ func _draw_stage(center: Vector2, fit: float, color: Color, glow: float) -> void
 	for index: int in range(corners.size()):
 		corners[index] = center + corners[index] * fit
 	draw_colored_polygon(corners, Color("#ffac80"))
-	if fuse_lit:
-		draw_arc(center, 100.0 * fit, -PI * 0.5, -PI * 0.5 + TAU * fuse_fraction, 64, Color(color, 0.7 + glow * danger * 0.14), 3.0, true)
 
 func _draw_bundle(detail: Color, fuse_only: bool = false) -> void:
 	var line: PackedVector2Array = PackedVector2Array(FUSE)

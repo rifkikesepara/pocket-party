@@ -85,16 +85,27 @@ class PocketPartyBLE(godot: Godot) : GodotPlugin(godot) {
             location.isProviderEnabled(android.location.LocationManager.GPS_PROVIDER) || location.isProviderEnabled(android.location.LocationManager.NETWORK_PROVIDER)
     }
 
+    override fun onMainActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
+        if (requestCode != 4307 || !opening) return
+        if (resultCode == android.app.Activity.RESULT_OK) openRadio()
+        else finishOpening("Bluetooth açılmadı. Lobiye girmek için tekrar deneyebilirsin.")
+    }
+
     @SuppressLint("MissingPermission")
     private fun openRadio() {
         try {
             val adapter = bluetoothAdapter
             when {
                 adapter == null -> finishOpening("Bu cihazda Bluetooth bulunamadı.")
-                !adapter.isEnabled -> finishOpening("Bluetooth kapalı. Açıp tekrar dene.")
-                adapter.bluetoothLeScanner == null || adapter.bluetoothLeAdvertiser == null -> finishOpening("Bu cihaz Bluetooth lobi yayını yapamıyor.")
+                !adapter.isEnabled -> activity?.startActivityForResult(android.content.Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE), 4307)
+                adapter.bluetoothLeScanner == null -> finishOpening("Bu cihazda Bluetooth taraması kullanılamıyor.")
                 Build.VERSION.SDK_INT in 23..30 && !legacyLocationEnabled() -> finishOpening("Yakındaki cihazları bulmak için cihaz ayarlarında Konum’u aç.")
                 isStarted -> finishOpening("")
+                adapter.bluetoothLeAdvertiser == null -> {
+                    isStarted = true
+                    startScanning(adapter)
+                    finishOpening("")
+                }
                 else -> {
                     isStarted = true
                     startGattServer()

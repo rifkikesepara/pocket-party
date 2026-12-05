@@ -268,6 +268,7 @@ static NSString *const kPocketPartyCharUUID = @"A7C30002-5A2B-4C9E-9D1A-8F000000
 		CBUUID *serviceUUID = [CBUUID UUIDWithString:kPocketPartyServiceUUID];
 		[central scanForPeripheralsWithServices:@[serviceUUID]
 										options:@{CBCentralManagerScanOptionAllowDuplicatesKey: @YES}];
+		if (_peripheralManager.isAdvertising && central.isScanning) [self finishRadio:@""];
 		if (_peripheralManager.isAdvertising) [self finishRadio:@""];
 	}
 }
@@ -312,6 +313,7 @@ didDisconnectPeripheral:(CBPeripheral *)peripheral
 		CBUUID *serviceUUID = [CBUUID UUIDWithString:kPocketPartyServiceUUID];
 		[central scanForPeripheralsWithServices:@[serviceUUID]
 										options:@{CBCentralManagerScanOptionAllowDuplicatesKey: @NO}];
+		if (_peripheralManager.isAdvertising && central.isScanning) [self finishRadio:@""];
 	}
 }
 
@@ -377,6 +379,7 @@ didUpdateValueForCharacteristic:(CBCharacteristic *)characteristic
 			didAddService:(CBService *)service
 					error:(NSError *)error {
 	if (error) {
+		[self finishRadio:@"Bluetooth lobi servisi açılamadı."];
 		return;
 	}
 	CBUUID *serviceUUID = [CBUUID UUIDWithString:kPocketPartyServiceUUID];

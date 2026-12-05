@@ -1,5 +1,6 @@
 extends Node
 
+var group_sender:Callable
 var prefer_wifi := false
 var access_error := ""
 
@@ -166,6 +167,8 @@ func _init_lan_network() -> void:
 		push_warning("[PartyNetworkBridge] LAN UDP portu bağlanamadı: %d" % LAN_PORT)
 
 func _process(_delta: float) -> void:
+	if group_sender.is_valid():
+		return
 	if is_mock_mode:
 		while _mock_udp.get_available_packet_count() > 0:
 			var raw: PackedByteArray = _mock_udp.get_packet()
@@ -189,7 +192,7 @@ func _process(_delta: float) -> void:
 				send_packet(PacketType.CALIBRATION, 0xFF, 0, 0, 0, PackedByteArray())
 			_on_raw_packet_arrived(raw)
 
-func send_packet(p_type: int, target_id: int, game_id: int, heading: int, seed_val: int, custom_payload: PackedByteArray) -> void:
+func send_packet(p_type: int, target_id: int, game_id: int, heading: int, seed_val: int, custom_payload: PackedByteArray, answer_ms:int=-1) -> void:
 	var packet: PackedByteArray = PackedByteArray()
 	packet.resize(PACKET_SIZE)
 	packet.fill(0)
@@ -198,7 +201,7 @@ func send_packet(p_type: int, target_id: int, game_id: int, heading: int, seed_v
 	packet.encode_u8(1, local_player_id)
 	packet.encode_u8(2, target_id)
 	packet.encode_u8(3, game_id)
-	packet.encode_u16(4, clampi(heading, 0, 360))
+	packet.encode_u16(4, clampi(answer_ms,0,65535) if answer_ms>=0 else clampi(heading,0,360))
 	packet.encode_u32(6, seed_val)
 	
 	var copy_len: int = mini(custom_payload.size(), 5)
@@ -212,6 +215,9 @@ func send_lobby_packet(target_id: int, room_id: int, payload: PackedByteArray) -
 	send_packet(PacketType.CALIBRATION, target_id, 0, 0, room_id, payload)
 
 func _dispatch_raw_packet(packet: PackedByteArray) -> void:
+	if group_sender.is_valid():
+		group_sender.call(packet)
+		return
 	if is_mock_mode:
 		# Mock modda 0-3 arası tüm yerel portlara yayın yap
 		for peer_id: int in range(4):

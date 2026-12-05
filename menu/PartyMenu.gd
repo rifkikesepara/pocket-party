@@ -5,7 +5,7 @@ const GROUP_DINAMIT_SCENE: PackedScene = preload("res://minigames/dinamit/MasaDi
 const DENGE_SCENE: PackedScene = preload("res://minigames/denge/Denge.tscn")
 const CEVIR_SCENE: PackedScene = preload("res://minigames/cevir/Cevir.tscn")
 const QUIZ_SCENE: PackedScene = preload("res://minigames/kim_bilir/KimBilir.tscn")
-const GAME_NAMES: Array[String] = ["DİNAMİT", "DENGE", "ÇEVİR", "KİM BİLİR?", "YAY MEYDANI","İÇİNDEN SAY","VAMPİR KÖYLÜ","RENK MASASI"]
+const GAME_NAMES: Array[String] = ["DİNAMİT", "DENGE", "ÇEVİR", "KİM BİLİR?", "YAY MEYDANI","İÇİNDEN SAY","VAMPİR KÖYLÜ","RENK MASASI","KÖSTEBEK"]
 
 const FACE_NAMES: Array[String] = ["Neşeli", "Gülen", "Şaşkın", "Meraklı", "Kedi", "Bıyıklı", "Şapşal", "Uzaylı"]
 const COLOR_NAMES: Array[String] = ["Bal", "Nane", "Leylak", "Çilek", "Gök", "Şeftali"]
@@ -121,7 +121,7 @@ func _ready() -> void:
 	(%SettingsButton as Button).pressed.connect(_show_page.bind(settings))
 	(%ChooseGame as Button).pressed.connect(_open_setup)
 	_game_cards = [%SelectDinamit, %DengePreview, %CevirPreview, %QuizPreview]
-	for id in range(5,9):
+	for id in range(5,10):
 		var wrapper := %QuizPreview.get_parent().duplicate(0) as Control
 		games.add_child(wrapper)
 		var card := wrapper.get_child(0) as Button
@@ -136,6 +136,10 @@ func _ready() -> void:
 	_selected_card_style = (%SelectDinamit as Button).get_theme_stylebox("normal")
 	_unselected_card_style = (%DengePreview as Button).get_theme_stylebox("normal")
 	_prepare_series_ui()
+	var large:=_menu_button("Kalabalık lobi · Wi-Fi")
+	home.add_child(large)
+	home.move_child(large,search_button.get_index()+1)
+	large.pressed.connect(_require_profile.bind(_open_large))
 	host_button.pressed.connect(_request_lobby.bind(_host_room))
 	search_button.pressed.connect(_request_lobby.bind(_search_rooms))
 	PartyBackButton.style(back)
@@ -367,6 +371,18 @@ func _update_avatar() -> void:
 	color_button.text = "Renk · %s  ›" % COLOR_NAMES[_draft_color]
 	face_button.text = "Yüz · %s  ›" % FACE_NAMES[_draft_face]
 
+func _open_large()->void:
+	var large:=preload("res://menu/LargeParty.gd").new()
+	large.nickname=_profile.nickname
+	large.leave_lobby_requested.connect(func():
+		large.queue_free()
+		menu.show()
+		_show_home()
+	)
+	menu.hide()
+	add_child(large)
+	large.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
 func _host_room() -> void:
 	if lobby.open(_profile):
 		_refresh_setup()
@@ -555,7 +571,7 @@ func _show_series() -> void:
 		return
 	if lobby.series.phase != PartySeries.Phase.GAME:
 		return
-	var scenes: Array[PackedScene] = [GROUP_DINAMIT_SCENE, DENGE_SCENE, CEVIR_SCENE, QUIZ_SCENE, preload("res://minigames/yay/Yay.tscn"), preload("res://minigames/saniye/Saniye.tscn"), preload("res://minigames/koy/Koy.tscn"), preload("res://minigames/renk/Renk.tscn")]
+	var scenes: Array[PackedScene] = [GROUP_DINAMIT_SCENE, DENGE_SCENE, CEVIR_SCENE, QUIZ_SCENE, preload("res://minigames/yay/Yay.tscn"), preload("res://minigames/saniye/Saniye.tscn"), preload("res://minigames/koy/Koy.tscn"), preload("res://minigames/renk/Renk.tscn"),preload("res://minigames/kostebek/Kostebek.tscn")]
 	var id: int = lobby.series.current_game()
 	_game = scenes[id - 1].instantiate() as MiniGameBase
 	_game.set("lobby_tag", lobby.active_round_tag())
@@ -589,7 +605,7 @@ func _auto_start(game: MiniGameBase) -> void:
 		game.begin_party_round()
 
 func _after_game_round(winner: int, round_number: int, game: MiniGameBase) -> void:
-	await get_tree().create_timer(8.0 if game.game_id in [4,6,7,8] else 2.05).timeout
+	await get_tree().create_timer(3.4 if game.game_id in [4,6,7,8,9] else 1.55).timeout
 	if is_instance_valid(game) and _game == game and lobby.series.round_index == round_number:
 		lobby.round_finished(winner)
 

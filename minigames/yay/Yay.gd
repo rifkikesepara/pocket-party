@@ -36,7 +36,7 @@ func _ready() -> void:
 	team_mode = team_mode and ids.size() == 4
 	current_seed = lobby_tag
 	_make_screen("YAY MEYDANI", MINT)
-	roles = _label("",19,INK)
+	roles = _label("",19,CREAM)
 	roles.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	stage_content.add_child(roles)
 	arena.custom_minimum_size.y = 185

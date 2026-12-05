@@ -9,6 +9,7 @@ const SCORES: int = 5
 const SUBMIT_CHOICE: int = 6
 const SUBMIT_ESTIMATE: int = 7
 const ACKNOWLEDGE: int = 8
+const TIME_REVEAL:=24
 const GUESS_REVEAL: int = 16
 const CHOICE_SECONDS: float = 24.0
 const ESTIMATE_SECONDS: float = 22.0
@@ -41,6 +42,10 @@ var _eligible: int
 var _choice_id: int
 var _estimate_id: int
 var _winner: int = NO_WINNER
+var _answer_ms:Dictionary[int,int]={}
+var _estimate_shown:=0
+var _submit_ms:=0
+var _arrival:Dictionary[int,int]={}
 var _revealed: Dictionary[int, int] = {}
 var _answer_rows: VBoxContainer
 var _answer_labels: Dictionary[int, Label] = {}
@@ -64,7 +69,7 @@ func _ready() -> void:
 	game_id = 4
 	super._ready()
 	_make_screen("KİM BİLİR?", GOLD)
-	_stage_tag = _label("", 18, INK)
+	_stage_tag = _label("",18,CREAM)
 	_stage_tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	stage_content.add_child(_stage_tag)
 	stage_content.move_child(_stage_tag, 0)
@@ -173,6 +178,8 @@ func _new_round() -> void:
 	_estimate_id = _draw_question(category, true)
 	_eligible = 0
 	_revealed.clear()
+	_arrival.clear()
+	_answer_ms.clear()
 	_winner = NO_WINNER
 	_enter_phase(CHOICE, CHOICE_SECONDS)
 	_send_snapshot()
@@ -203,16 +210,24 @@ func _grade_choices() -> void:
 
 func _grade_estimates() -> void:
 	_revealed.assign(_responses)
+	var by_time:=_responses.keys()
+	by_time.sort_custom(func(a:int,b:int)->bool:
+		var ta:int=_answer_ms.get(a,65535)
+		var tb:int=_answer_ms.get(b,65535)
+		return ta<tb if ta!=tb else int(_arrival.get(a,a))<int(_arrival.get(b,b))
+	)
+	for rank in range(by_time.size()):
+		_arrival[by_time[rank]]=rank
 	var answer: int = _estimates[_estimate_id].value
-	var best_distance: int = MAX_GUESS + 1
+	var best_distance: int = 9223372036854775807
 	_winner = NO_WINNER
 	for id: int in _responses:
 		var difference: int = absi(_responses[id] - answer)
 		if difference < best_distance:
 			_winner = id
 			best_distance = difference
-		elif difference == best_distance:
-			_winner = TIED
+		elif difference == best_distance and _arrival.get(id,99)<_arrival.get(_winner,99):
+			_winner = id
 	if _winner in roster:
 		_scores[_winner] += WIN_POINTS
 		_show_scores(_scores)
@@ -258,9 +273,11 @@ func _enter_phase(phase: int, seconds: float) -> void:
 			_set_stage(_choices[_choice_id].prompt, "Doğru seçeneği işaretle.", GOLD)
 			for index: int in range(4):
 				var button: Button = _option_buttons[index]
+				button.remove_theme_stylebox_override("disabled")
 				button.text = "%s   %s" % [LETTERS[index], _choices[_choice_id].options[posmod(index - _correct_position(), 4)]]
 				button.show()
 		ESTIMATE:
+			_estimate_shown=Time.get_ticks_msec()
 			var qualified: bool = (_eligible & (1 << local)) != 0
 			_set_stage(_estimates[_estimate_id].prompt, "En yakın sayı kazanır." if qualified else "Bu tur elendin. Sayısal tahminleri bekliyorsun.", MINT if qualified else CREAM)
 			_status.text = "Doğru seçenek: %s" % _choices[_choice_id].options[0]
@@ -276,27 +293,14 @@ func _enter_phase(phase: int, seconds: float) -> void:
 			var note: String = "Doğru seçenek: %s" % _choices[_choice_id].options[0]
 			if _eligible != 0:
 				note += "\nSayısal cevap: %d" % _estimates[_estimate_id].value
-			_answer_visible = not _answer_rows.visible or PartyAudio.reduced_motion
 			if _answer_rows.visible:
 				_update_answer_rows()
-			if _answer_visible:
-				_set_stage(title, note, MINT if _winner == local else PEACH)
+				_set_stage("Doğru cevap  ·  %d" % _estimates[_estimate_id].value,title,MINT)
 			else:
-				_set_stage("TAHMİNLER", "Herkesin tahmini sayı çizgisinde.", GOLD)
-				_reveal_answer(current_seed, title, note)
+				_set_stage(title,note,PEACH)
 			_status.text = "Skor tablosu açılıyor…" if short_party_round else (("Maç tamamlandı · hedef %d puan" % WIN_GOAL) if phase == MATCH_END else "Yeni soru birazdan…")
-			if _answer_visible and _winner in roster:
+			if _winner in roster:
 				PartyAudio.play("win" if _winner == local else "lose")
-
-func _reveal_answer(seed_value: int, title: String, note: String) -> void:
-	await get_tree().create_timer(1.8).timeout
-	if seed_value != current_seed or _phase not in [RESULT, MATCH_END]:
-		return
-	_answer_visible = true
-	if _winner in roster:
-		PartyAudio.play("win" if _winner == PartyNetworkBridge.local_player_id else "lose")
-	_update_answer_rows()
-	_set_stage(title, note, MINT if _winner == PartyNetworkBridge.local_player_id else PEACH)
 
 func _correct_position() -> int:
 	var mixed: int = ((_round + 1) * 1664525 + (lobby_tag + 3) * 1013904223) ^ ((_choice_id + 1) * 1103515245)
@@ -305,11 +309,17 @@ func _correct_position() -> int:
 func _submit_choice(index: int) -> void:
 	if _phase != CHOICE or _submitted >= 0 or Time.get_ticks_msec() >= _closes_at:
 		return
-	PartyAudio.play("answer")
+	PartyAudio.play("win" if index==_correct_position() else "lose")
 	_submitted = index
 	for button: Button in _option_buttons:
 		button.disabled = true
-	_status.text = "Seçimin: %s · Diğer oyuncular bekleniyor." % LETTERS[index]
+	var correct:=_correct_position()
+	_option_buttons[correct].add_theme_stylebox_override("disabled",_box(MINT,14,8))
+	_option_buttons[correct].text="✓ "+_option_buttons[correct].text
+	if index!=correct:
+		_option_buttons[index].add_theme_stylebox_override("disabled",_box(Color("#ff9288"),14,8))
+		_option_buttons[index].text="× "+_option_buttons[index].text
+	_status.text="Doğru cevap!" if index==correct else "Doğru seçenek: "+LETTERS[correct]
 	_send_submission()
 
 func _submit_estimate() -> void:
@@ -321,6 +331,7 @@ func _submit_estimate() -> void:
 		return
 	PartyAudio.play("answer")
 	_submitted = value.to_int()
+	_submit_ms=clampi(Time.get_ticks_msec()-_estimate_shown,0,int(ESTIMATE_SECONDS*1000))
 	_guess_input.release_focus()
 	DisplayServer.virtual_keyboard_hide()
 	_guess_input.editable = false
@@ -330,18 +341,21 @@ func _submit_estimate() -> void:
 
 func _send_submission() -> void:
 	if _host():
-		_store_answer(0, _phase, _submitted)
+		_store_answer(0, _phase, _submitted,_submit_ms)
 		return
 	var payload: PackedByteArray = PackedByteArray([SUBMIT_CHOICE if _phase == CHOICE else SUBMIT_ESTIMATE, 0, 0, 0, 0])
 	payload.encode_u32(1, _submitted)
-	send_game_action(0, payload)
+	PartyNetworkBridge.send_packet(PartyNetworkBridge.PacketType.GAME_ACTION,0,game_id,0,current_seed,payload,_submit_ms if _phase==ESTIMATE else -1)
 
-func _store_answer(id: int, phase: int, value: int) -> void:
+func _store_answer(id: int, phase: int, value: int, elapsed_ms:int=65535) -> void:
 	if phase != _phase or Time.get_ticks_msec() >= _closes_at or id not in roster:
 		return
 	if (phase == CHOICE and value not in [0, 1, 2, 3]) or (phase == ESTIMATE and ((_eligible & (1 << id)) == 0 or value > MAX_GUESS)):
 		return
 	if not _responses.has(id):
+		if phase==ESTIMATE:
+			_arrival[id]=_responses.size()
+			_answer_ms[id]=elapsed_ms
 		_responses[id] = value
 	if id != 0:
 		send_game_action(id, PackedByteArray([ACKNOWLEDGE, phase]))
@@ -352,9 +366,14 @@ func _send_snapshot() -> void:
 	else:
 		send_game_action(255, PackedByteArray([_phase, _choice_id, _estimate_id, _winner, _eligible]))
 	if _phase in [RESULT, MATCH_END]:
+		for pair in range(2):
+			var timing:=PackedByteArray([TIME_REVEAL+pair,0,0,0,0])
+			timing.encode_u16(1,_answer_ms.get(pair*2,65535))
+			timing.encode_u16(3,_answer_ms.get(pair*2+1,65535))
+			send_game_action(255,timing)
 		for id: int in _revealed:
 			var guess: PackedByteArray = PackedByteArray([GUESS_REVEAL + id, 0, 0, 0, 0])
-			guess.encode_u32(1, _revealed[id])
+			guess.encode_u32(1, _revealed[id] | (int(_arrival.get(id,0))<<30))
 			send_game_action(255, guess)
 	var scores: PackedByteArray = PackedByteArray([SCORES, _scores[0], _scores[1], _scores[2], _scores[3]])
 	send_game_action(255, scores)
@@ -367,7 +386,7 @@ func _on_network_packet(sender: int, target: int, incoming_game: int, _heading: 
 			if data[0] == SUBMIT_CHOICE:
 				_store_answer(sender, CHOICE, data.decode_u32(1))
 			elif data[0] == SUBMIT_ESTIMATE:
-				_store_answer(sender, ESTIMATE, data.decode_u32(1))
+				_store_answer(sender, ESTIMATE, data.decode_u32(1),_heading)
 		return
 	if sender != 0 or target not in [255, PartyNetworkBridge.local_player_id]:
 		return
@@ -377,10 +396,17 @@ func _on_network_packet(sender: int, target: int, incoming_game: int, _heading: 
 		for id: int in range(4):
 			_scores[id] = data[id + 1]
 		_show_scores(_scores)
+	elif data[0] in [TIME_REVEAL,TIME_REVEAL+1] and seed==current_seed and _phase in [RESULT,MATCH_END]:
+		for j in range(2):
+			var elapsed:=data.decode_u16(1+2*j)
+			if elapsed!=65535:
+				_answer_ms[(data[0]-TIME_REVEAL)*2+j]=elapsed
+		_update_answer_rows()
 	elif data[0] >= GUESS_REVEAL and data[0] < GUESS_REVEAL + 4 and seed == current_seed and _phase in [RESULT, MATCH_END]:
 		var id: int = data[0] - GUESS_REVEAL
 		if roster.has(id) and not _revealed.has(id):
-			_revealed[id] = data.decode_u32(1)
+			_revealed[id] = data.decode_u32(1) & 0x3fffffff
+			_arrival[id]=data.decode_u32(1)>>30
 			_update_answer_rows()
 	elif data[0] in [CHOICE, ESTIMATE, RESULT, MATCH_END]:
 		var number: int = seed >> 16
@@ -390,6 +416,8 @@ func _on_network_packet(sender: int, target: int, incoming_game: int, _heading: 
 			if _phase in [CHOICE, ESTIMATE]:
 				_closes_at = mini(_closes_at, Time.get_ticks_msec() + data[3] * 100)
 			return
+		if number!=_round:
+			_answer_ms.clear()
 		_round = number
 		_revealed.clear()
 		current_seed = seed
@@ -443,15 +471,11 @@ func _lock_expired_inputs() -> void:
 	if _submitted < 0 and (_phase == CHOICE or (_eligible & (1 << PartyNetworkBridge.local_player_id)) != 0):
 		_status.text = "Süre doldu · Cevap verilmedi."
 
-var _axis := preload("res://minigames/kim_bilir/GuessLine.gd").new()
-var _answer_visible := true
 
 func _add_answer_rows() -> void:
 	_answer_rows = VBoxContainer.new()
 	_answer_rows.add_theme_constant_override("separation", 4)
-	actions.add_child(_answer_rows)
-	_axis.custom_minimum_size.y = 60
-	_answer_rows.add_child(_axis)
+	stage_content.add_child(_answer_rows)
 	_answer_rows.hide()
 	var ids: Array[int] = roster.keys()
 	ids.sort()
@@ -463,19 +487,24 @@ func _add_answer_rows() -> void:
 
 func _update_answer_rows() -> void:
 	var answer: int = _estimates[_estimate_id].value
-	_axis.guesses = _revealed
-	_axis.correct = answer
-	_axis.show_answer = _answer_visible
-	_axis.queue_redraw()
-	for id: int in _answer_labels:
-		var status: String = "Elendi"
+	var order:Array=_answer_labels.keys()
+	order.sort_custom(func(a:int,b:int)->bool:
+		var da:=absi(_revealed[a]-answer) if _revealed.has(a) else MAX_GUESS+1
+		var db:=absi(_revealed[b]-answer) if _revealed.has(b) else MAX_GUESS+1
+		if da!=db: return da<db
+		return int(_arrival.get(a,10+a))<int(_arrival.get(b,10+b))
+	)
+	for index in range(order.size()):
+		var id:int=order[index]
+		var row:=_answer_labels[id]
+		_answer_rows.move_child(row,index)
+		var detail_text:="Cevap yok" if _eligible & (1<<id) else "Elendi"
 		if _revealed.has(id):
-			var guess: int = _revealed[id]
-			status = "%d · fark %d" % [guess, absi(guess - answer)] if _answer_visible else str(guess)
-		elif (_eligible & (1 << id)) != 0:
-			status = "Cevap yok"
-		_answer_labels[id].text = "%s  /  %s" % [roster[id], status]
-		_answer_labels[id].add_theme_color_override("font_color", _axis.PALETTE[id] if _revealed.has(id) else CREAM)
+			detail_text="%d   ·   fark %d" % [_revealed[id],absi(_revealed[id]-answer)]
+			if _answer_ms.has(id):
+				detail_text+="   ·   %.2f sn" % (_answer_ms[id]/1000.0)
+		row.text="%s   %s   ·   %s" % [str(index+1)+"." if _revealed.has(id) else "—",roster[id],detail_text]
+		row.add_theme_color_override("font_color",MINT if id==_winner else CREAM)
 
 
 func _bit_count(mask: int) -> int:
