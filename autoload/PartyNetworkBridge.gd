@@ -1,5 +1,6 @@
 extends Node
 
+signal room_radio_frame(frame:PackedByteArray)
 var group_sender:Callable
 var prefer_wifi := false
 var access_error := ""
@@ -211,6 +212,10 @@ func send_packet(p_type: int, target_id: int, game_id: int, heading: int, seed_v
 	packet.encode_u8(15, _calculate_checksum(packet))
 	_dispatch_raw_packet(packet)
 
+func send_room_radio(frames:PackedByteArray)->void:
+	if _ble_plugin!=null and is_ble_mode:
+		_ble_plugin.send_ble_packet(frames)
+
 func send_lobby_packet(target_id: int, room_id: int, payload: PackedByteArray) -> void:
 	send_packet(PacketType.CALIBRATION, target_id, 0, 0, room_id, payload)
 
@@ -269,6 +274,9 @@ func _on_raw_packet_arrived(data: PackedByteArray) -> void:
 		_read_packet(data.slice(start, start + PACKET_SIZE))
 
 func _read_packet(packet: PackedByteArray) -> void:
+	if packet.size()==16 and packet[0] in range(208,214):
+		room_radio_frame.emit(packet)
+		return
 	if packet.size() != PACKET_SIZE:
 		return
 	if packet.decode_u8(15) != _calculate_checksum(packet):

@@ -99,8 +99,10 @@ func join(id: int) -> void:
 	state = State.JOINING
 	_publish()
 
+var editing_local_plan:=false
+
 func set_selection(id: int) -> void:
-	if state != State.HOST or starting or id not in range(1,10):
+	if (state != State.HOST and not editing_local_plan) or starting or id not in range(1,10):
 		return
 	if id in series.playlist:
 		series.playlist.erase(id)
@@ -109,12 +111,12 @@ func set_selection(id: int) -> void:
 	_update_plan()
 
 func set_round_setting(rounds: int) -> void:
-	if state == State.HOST and not starting and rounds in [1, 3, 5]:
+	if (state == State.HOST or editing_local_plan) and not starting and rounds in [1, 3, 5]:
 		series.round_setting = rounds
 		_update_plan()
 
 func toggle_game_option(id:int) -> void:
-	if state!=State.HOST or starting:
+	if (state!=State.HOST and not editing_local_plan) or starting:
 		return
 	match id:
 		7: series.two_vampires=not series.two_vampires
@@ -123,26 +125,27 @@ func toggle_game_option(id:int) -> void:
 	_update_plan()
 
 func toggle_archery_teams() -> void:
-	if state == State.HOST and not starting:
+	if (state == State.HOST or editing_local_plan) and not starting:
 		series.team_archery = not series.team_archery
 		_update_plan()
 
 func toggle_category(index: int) -> void:
-	if state == State.HOST and not starting and index in range(5):
+	if (state == State.HOST or editing_local_plan) and not starting and index in range(5):
 		var topics: int = series.categories ^ (1 << index)
 		if topics != 0:
 			series.categories = topics
 		_update_plan()
 
 func set_difficulty(level: int) -> void:
-	if state == State.HOST and not starting and level in [0, 1, 2, 3]:
+	if (state == State.HOST or editing_local_plan) and not starting and level in [0, 1, 2, 3]:
 		series.difficulty = level
 		_update_plan()
 
 func _update_plan() -> void:
 	series.plan_revision = (series.plan_revision + 1) & 255
 	selected_game_id = series.game_for_round(1)
-	_publish()
+	if editing_local_plan: changed.emit()
+	else: _publish()
 
 func round_finished(player: int) -> void:
 	if _host and state == State.PLAYING and series.complete_round(player, roster_mask):

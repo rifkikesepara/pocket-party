@@ -136,10 +136,6 @@ func _ready() -> void:
 	_selected_card_style = (%SelectDinamit as Button).get_theme_stylebox("normal")
 	_unselected_card_style = (%DengePreview as Button).get_theme_stylebox("normal")
 	_prepare_series_ui()
-	var large:=_menu_button("Kalabalık lobi · Wi-Fi")
-	home.add_child(large)
-	home.move_child(large,search_button.get_index()+1)
-	large.pressed.connect(_require_profile.bind(_open_large))
 	host_button.pressed.connect(_request_lobby.bind(_host_room))
 	search_button.pressed.connect(_request_lobby.bind(_search_rooms))
 	PartyBackButton.style(back)
@@ -237,6 +233,9 @@ func _request_lobby(next: Callable) -> void:
 	host_button.disabled = true
 	search_button.disabled = true
 	var ok := await PartyNetworkBridge.prepare_lobby()
+	if not ok and not PartyNetworkBridge.prefer_wifi:
+		PartyNetworkBridge.switch_to_lan()
+		ok=PartyNetworkBridge.is_lan_mode
 	_connecting = false
 	host_button.disabled = false
 	search_button.disabled = false
@@ -371,10 +370,38 @@ func _update_avatar() -> void:
 	color_button.text = "Renk · %s  ›" % COLOR_NAMES[_draft_color]
 	face_button.text = "Yüz · %s  ›" % FACE_NAMES[_draft_face]
 
-func _open_large()->void:
+var shared_room:Control
+func _shared_settings()->void:
+	shared_room.hide()
+	menu.show()
+	_refresh_setup()
+	_show_page(games)
+
+func _setup_return()->void:
+	if is_instance_valid(shared_room):
+		_quiz_dialog.hide()
+		menu.hide()
+		shared_room.show()
+		shared_room.apply_settings()
+	else: _show_page(room)
+
+func _open_shared(as_host:bool)->void:
 	var large:=preload("res://menu/LargeParty.gd").new()
 	large.nickname=_profile.nickname
+	large.look=_profile.avatar
+	if _profile.photo!=null:
+		var thumbnail:=_profile.photo.duplicate() as Image
+		thumbnail.resize(96,96,Image.INTERPOLATE_LANCZOS)
+		large.portrait=thumbnail.save_jpg_to_buffer(0.78)
+	large.auto_host=as_host
+	shared_room=large
+	lobby.series=PartySeries.new()
+	lobby.editing_local_plan=as_host
+	large.config=lobby.series
+	large.settings_requested.connect(_shared_settings)
 	large.leave_lobby_requested.connect(func():
+		shared_room=null
+		lobby.editing_local_plan=false
 		large.queue_free()
 		menu.show()
 		_show_home()
@@ -382,17 +409,13 @@ func _open_large()->void:
 	menu.hide()
 	add_child(large)
 	large.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	if as_host and large.hosting: _shared_settings()
 
 func _host_room() -> void:
-	if lobby.open(_profile):
-		_refresh_setup()
-		_show_page(games)
-	else:
-		_show_bluetooth_error()
+	_open_shared(true)
 
 func _search_rooms() -> void:
-	if not lobby.scan(_profile):
-		_show_bluetooth_error()
+	_open_shared(false)
 
 func _show_bluetooth_error() -> void:
 	if not PartyNetworkBridge.access_error.is_empty():
@@ -403,6 +426,9 @@ func _show_bluetooth_error() -> void:
 		_show_home("Bağlantı açılamadı. Bluetooth ve Wi-Fi ayarlarını kontrol et.")
 
 func _update_lobby() -> void:
+	if is_instance_valid(shared_room):
+		if games.visible: _refresh_setup()
+		return
 	match lobby.state:
 		PartyLobby.State.SEARCHING:
 			_show_page(nearby)
@@ -636,7 +662,7 @@ func _navigate_back() -> void:
 		_quiz_dialog.hide()
 		return
 	if games.visible:
-		_show_page(room)
+		_setup_return()
 	elif editor.visible and _return_to_room:
 		_return_to_room = false
 		_show_page(room)
@@ -882,7 +908,7 @@ func _prepare_series_ui() -> void:
 	_bow_rows.add_child(_menu_label("2–3 kişi bireysel oynar. 4 kişide karşılıklı koltuklar takım olabilir.",19))
 	_bow_rows.add_child(_team_button)
 	_setup_done = _menu_button("Lobiye dön →")
-	_setup_done.pressed.connect(_show_page.bind(room))
+	_setup_done.pressed.connect(_setup_return)
 	games.add_child(_setup_done)
 	_connection_banner = _menu_label("", 18)
 	add_child(_connection_banner)
