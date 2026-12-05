@@ -9,6 +9,8 @@ const NO_WINNER: int = 15
 
 var playlist: Array[int] = [1, 4, 2]
 var order: Array[int] = []
+var two_vampires:=false
+var short_hand:=false
 var team_archery := false
 var round_setting: int = 3
 var plan_revision: int = 1
@@ -78,6 +80,8 @@ func advance() -> bool:
 func encode_plan() -> int:
 	var wire: int = (round_setting << 12) | (categories << 15) | (difficulty << 20) | (plan_revision << 24)
 	wire |= 7 << 9
+	wire |= int(two_vampires)<<8
+	wire |= int(short_hand)<<23
 	for id in playlist:
 		wire |= 1 << (id-1)
 	if team_archery:
@@ -103,7 +107,9 @@ func set_plan(wire: int) -> bool:
 	var level: int = (wire >> 20) & 3
 	if rounds not in [1, 3, 5] or topics == 0:
 		return false
-	if wire & (1 << 23):
+	two_vampires=((wire>>9)&7)==7 and bool(wire & (1<<8))
+	short_hand=((wire>>9)&7)==7 and bool(wire & (1<<23))
+	if ((wire>>9)&7)!=7 and wire & (1 << 23):
 		selection.append(5)
 	team_archery = (wire & (1 << 22)) != 0
 	playlist = selection

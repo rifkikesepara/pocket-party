@@ -9,6 +9,12 @@ var phase := WAIT
 var night := 1
 var alive := 0
 var vampire := EMPTY
+var partner:=EMPTY
+var two_vampires:=false
+
+func vampire_mask() -> int:
+	return (1<<vampire) | ((1<<partner) if partner!=EMPTY else 0)
+
 var role := false
 var votes := {}
 var expelled := EMPTY
@@ -44,6 +50,9 @@ func begin_party_round() -> void:
 		alive |= 16
 		candidates.append(4)
 	vampire = candidates.pick_random()
+	if two_vampires and ids.size()==4:
+		candidates.erase(vampire)
+		partner=candidates.pick_random()
 	_change(DEAL)
 
 func _change(next:int) -> void:
@@ -51,7 +60,7 @@ func _change(next:int) -> void:
 	publish()
 
 func state_for(id:int) -> PackedByteArray:
-	return PackedByteArray([phase,night,alive,int(id==vampire and phase!=DEAL),expelled,winning,vampire if phase==OVER else EMPTY,place_pair*2+int(id==vampire) if phase==TALK else EMPTY])
+	return PackedByteArray([phase,night,alive,int(id in [vampire,partner] and phase!=DEAL),expelled,winning,vampire_mask() if phase==OVER else EMPTY,place_pair*2+int(id in [vampire,partner]) if phase==TALK else EMPTY])
 
 func _name(id:int) -> String:
 	return "Sessiz koltuk" if id==4 else roster.get(id,"—")
@@ -110,7 +119,11 @@ func present(data:PackedByteArray) -> void:
 			for id in ids:
 				if winning & (1<<id):
 					names.append(_name(id))
-			_set_stage("Vampir bulundu!" if expelled==data[6] else "Vampir kazandı!","Vampir: %s\n%s" % [_name(data[6])," + ".join(names)+" · +1" if not names.is_empty() else "Köy puan alamadı."],PEACH)
+			var roles:=PackedStringArray()
+			for seat in range(5):
+				if data[6] & (1<<seat):
+					roles.append(_name(seat))
+			_set_stage("Köylüler kazandı!" if (alive & data[6])==0 else "Vampirler kazandı!","Vampir: %s\n%s" % [", ".join(roles)," + ".join(names)+" · +1" if not names.is_empty() else "Köy puan alamadı."],PEACH)
 
 func _vote(id:int) -> void:
 	if chosen!=EMPTY:
@@ -133,8 +146,11 @@ func _resolve() -> void:
 	expelled=counts.find(top) if top>0 and counts.count(top)==1 else EMPTY
 	if expelled!=EMPTY:
 		alive &= ~(1<<expelled)
-		if expelled==vampire or (alive & (alive-1))==0 or _remaining_count()<=2:
-			winning = roster_bits() & ~(1<<vampire) if expelled==vampire else roster_bits() & (1<<vampire)
+		var vampires:=alive & vampire_mask()
+		var villagers:=alive & ~vampire_mask()
+		var village_won:=vampires==0
+		if village_won or villagers==0 or (_remaining_count()<=2 and vampires!=0) or (vampires & (vampires-1))!=0:
+			winning = roster_bits() & (~vampire_mask() if village_won else vampire_mask())
 			_change(OVER)
 			finish_party_round(16+winning)
 			return

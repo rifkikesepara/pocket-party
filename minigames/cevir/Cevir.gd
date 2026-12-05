@@ -19,6 +19,7 @@ var _scores: Array[int] = [0, 0, 0, 0]
 var _times: Array[int] = [NO_RESULT, NO_RESULT, NO_RESULT, NO_RESULT]
 var _set: Array[bool] = [false, false, false, false]
 var _start_button: Button
+var _confirmed_at:=0
 var _flip_button: Button
 var _phone: Control
 var _result_pending: bool
@@ -149,10 +150,13 @@ func _record(milliseconds: int) -> void:
 	var local: int = PartyNetworkBridge.local_player_id
 	if milliseconds != NO_RESULT:
 		PartyAudio.play("flip")
+		_confirmed_at=Time.get_ticks_msec()
+		if OS.has_feature("mobile"):
+			Input.vibrate_handheld(40,0.4)
 	_set[local] = true
 	_times[local] = milliseconds
 	_flip_button.hide()
-	_set_stage("HAMLE TAMAM" if milliseconds != NO_RESULT else "GEÇERSİZ HAMLE", "Rakibin bekleniyor." if milliseconds != NO_RESULT else "İşareti bekle ve süre dolmadan hareketi tamamla.", CREAM)
+	_set_stage("✓  ÇEVİRME TAMAM" if milliseconds != NO_RESULT else "GEÇERSİZ HAMLE", "Rakibin bekleniyor." if milliseconds != NO_RESULT else "İşareti bekle ve süre dolmadan hareketi tamamla.", CREAM)
 	if not _host():
 		_send_report()
 	elif _all_reported():
@@ -208,9 +212,17 @@ func _all_reported() -> bool:
 
 
 func _show_result(winner: int) -> void:
-	_last_result_seed = current_seed
+	var seed_at_finish:=current_seed
+	_last_result_seed=current_seed
+	is_round_active=false
+	if _confirmed_at>0:
+		var delay:=0.65-(Time.get_ticks_msec()-_confirmed_at)/1000.0
+		if delay>0:
+			_confirmed_at=0
+			await get_tree().create_timer(delay).timeout
+			if not is_inside_tree() or current_seed!=seed_at_finish:
+				return
 	_result_winner = winner
-	is_round_active = false
 	_match_finished = not party_mode and int(_scores.max()) >= TARGET
 	_show_scores(_scores)
 	timer_bar.hide()

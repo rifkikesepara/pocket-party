@@ -20,6 +20,7 @@ var drawn := NONE
 var accused := NONE
 var illegal_four := false
 var vulnerable := NONE
+var initial_hand:=7
 var full_match:=false
 var totals: Array[int]=[0,0,0,0]
 var next_hand_at:=0
@@ -29,6 +30,13 @@ var event := 0
 var actor := 0
 var view := PackedByteArray()
 var selected := -1
+var pointer_id:=-2
+var picked:=-1
+var pointer_start:=Vector2.ZERO
+var initial_scroll:=0
+var sliding:=false
+var ghost:CardFace
+var drop_origin:=Vector2.INF
 var declare := false
 var hand_row := Control.new()
 var hand_scroll:=ScrollContainer.new()
@@ -112,7 +120,7 @@ func _deal() -> void:
 	deck.shuffle()
 	for id in ids:
 		hands[id]=[]
-		_take(id,7)
+		_take(id,initial_hand)
 	while deck.back()==53:
 		deck.shuffle()
 	var first:int=deck.pop_back()
@@ -315,6 +323,7 @@ func _travel(t:float,tile:CardFace,start:Vector2,end:Vector2,value:int,reveal:bo
 		tile.queue_redraw()
 
 func present(data:PackedByteArray) -> void:
+	_cancel_pointer()
 	view=data.slice(0,data.size()-8)
 	for id in range(4):
 		totals[id]=data.decode_u16(data.size()-8+id*2)
@@ -374,7 +383,9 @@ func present(data:PackedByteArray) -> void:
 	table_card.card=view[1]
 	table_card.lean=0.055
 	table_card.queue_redraw()
-	hand_caption.text="ELİN   ·   %d KART" % (view.size()-14)
+	hand_caption.text="ELİN  ·  %d KART" % (view.size()-14)
+	if view[0]==me() and view[7]==NONE and view[5]==NONE:
+		hand_caption.text+="   ·   Ortaya sürükle"
 	_clear(hand_row)
 	for i in range(14,view.size()):
 		var value:=view[i]
@@ -404,6 +415,8 @@ func present(data:PackedByteArray) -> void:
 		var hand_center:=hand_scroll.global_position-flights.global_position+hand_scroll.size/2
 		if view[8]==PLAY:
 			var source:Vector2=hand_center if view[9]==me() else origin+spots[view[9]]*seats.size
+			if view[9]==me() and drop_origin!=Vector2.INF:
+				source=drop_origin-flights.global_position
 			_fly(source,discard_center,0,view[1],view[9]!=me())
 			table_card.modulate.a=0.25
 			table_card.pivot_offset=table_card.size*0.5
@@ -418,11 +431,98 @@ func present(data:PackedByteArray) -> void:
 				var destination:Vector2=hand_center if seat==me() else origin+spots[seat]*seats.size
 				var value:=view[view.size()-1-i] if seat==me() else -1
 				_fly(deck_center,destination,0.075*i+0.035*ids.find(seat),value,seat==me())
+	drop_origin=Vector2.INF
 	last_counts=view.slice(10,14)
 	_options()
 
+func _cancel_pointer() -> void:
+	pointer_id=-2
+	picked=-1
+	sliding=false
+	if is_instance_valid(ghost):
+		ghost.queue_free()
+		ghost=null
+	if is_instance_valid(table_card):
+		table_card.chosen=false
+		table_card.queue_redraw()
+
+func _input(event:InputEvent) -> void:
+	if not is_instance_valid(hand_scroll) or view.is_empty():
+		return
+	if event is InputEventScreenTouch:
+		if event.pressed:
+			_pointer_down(event.index,event.position)
+		elif event.index==pointer_id:
+			_pointer_up(event.position,event.canceled)
+	elif event is InputEventScreenDrag and event.index==pointer_id:
+		_pointer_move(event.position)
+	elif not OS.has_feature("mobile"):
+		if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT:
+			if event.pressed:
+				_pointer_down(-1,event.position)
+			elif pointer_id==-1:
+				_pointer_up(event.position,event.canceled)
+		elif event is InputEventMouseMotion and pointer_id==-1:
+			_pointer_move(event.position)
+
+func _pointer_down(id:int,point:Vector2) -> void:
+	if pointer_id!=-2 or not hand_scroll.get_global_rect().has_point(point):
+		return
+	var highest:=-1
+	for i in range(hand_row.get_child_count()):
+		var button:=hand_row.get_child(i) as Button
+		if button.get_global_rect().has_point(point) and button.z_index>=highest:
+			picked=i
+			highest=button.z_index
+	if picked<0:
+		return
+	pointer_id=id
+	pointer_start=point
+	initial_scroll=hand_scroll.scroll_horizontal
+	get_viewport().set_input_as_handled()
+
+func _pointer_move(point:Vector2) -> void:
+	var delta:=point-pointer_start
+	if not sliding and not is_instance_valid(ghost):
+		if absf(delta.x)>10 and absf(delta.x)>absf(delta.y):
+			sliding=true
+		elif delta.y < -9 and not hand_row.get_child(picked).disabled:
+			ghost=_face(view[14+picked])
+			flights.add_child(ghost)
+			ghost.size=Vector2(79,116)
+			ghost.pivot_offset=ghost.size*0.5
+	if sliding:
+		hand_scroll.scroll_horizontal=initial_scroll-roundi(delta.x)
+	elif is_instance_valid(ghost):
+		ghost.global_position=point-ghost.size*0.5
+		ghost.rotation=0 if prefer_reduced_motion else clampf(delta.x*0.002,-0.16,0.16)
+		table_card.chosen=stage.get_global_rect().has_point(point)
+		table_card.queue_redraw()
+	get_viewport().set_input_as_handled()
+
+func _pointer_up(point:Vector2,canceled:bool) -> void:
+	var index:=picked
+	var dragged:=is_instance_valid(ghost)
+	var tap:=not sliding and not dragged and point.distance_to(pointer_start)<12
+	var drop:=dragged and stage.get_global_rect().has_point(point)
+	var button:=hand_row.get_child(index) as Button
+	if dragged and not drop and not prefer_reduced_motion:
+		var start:=ghost.global_position+ghost.size*0.5-flights.global_position
+		var target:=button.global_position+button.size*0.5-flights.global_position
+		_fly(start,target,0,view[14+index],false)
+	_cancel_pointer()
+	get_viewport().set_input_as_handled()
+	if canceled or button.disabled or not (tap or drop):
+		return
+	_select(index)
+	if drop:
+		drop_origin=point
+		if view[14+index]<52:
+			_play(0)
+
 func _select(index:int) -> void:
 	selected=index
+	drop_origin=Vector2.INF
 	for i in range(hand_row.get_child_count()):
 		var slot:=hand_row.get_child(i) as Button
 		slot.z_index=hand_row.get_child_count()+1 if i==index else i

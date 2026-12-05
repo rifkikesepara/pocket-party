@@ -66,6 +66,15 @@ var _selected_card_style: StyleBox
 var _unselected_card_style: StyleBox
 var _scroll_pages: Dictionary[Control, ScrollContainer] = {}
 var table := LobbyTable.new()
+var _game_scroll:=ScrollContainer.new()
+var _scroll_touch:=-1
+var _scroll_start:=Vector2.ZERO
+var _scroll_offset:=0
+var _drag_scrolling:=false
+var _ignore_tap_until:=0
+var _extra_triggers:={}
+var _extra_rows:={}
+var _extra_buttons:={}
 var _game_grid := GridContainer.new()
 var _icons := HBoxContainer.new()
 var _last_playlist: Array[int] = []
@@ -482,7 +491,32 @@ func _set_avatar(avatar: PartyAvatar, profile: PartyProfile) -> void:
 	avatar.set_meta("party_image", profile.photo)
 	avatar.photo_texture = ImageTexture.create_from_image(profile.photo) if profile.photo != null else null
 
+func _input(event:InputEvent) -> void:
+	if not _game_scroll.is_visible_in_tree() or _quiz_dialog.visible:
+		_scroll_touch=-1
+		return
+	if event is InputEventScreenTouch:
+		if event.pressed and _scroll_touch<0 and _game_scroll.get_global_rect().has_point(event.position):
+			_scroll_touch=event.index
+			_scroll_start=event.position
+			_scroll_offset=_game_scroll.scroll_vertical
+			_drag_scrolling=false
+		elif not event.pressed and event.index==_scroll_touch:
+			_scroll_touch=-1
+			if _drag_scrolling:
+				_ignore_tap_until=Time.get_ticks_msec()+150
+				get_viewport().set_input_as_handled()
+	elif event is InputEventScreenDrag and event.index==_scroll_touch:
+		var distance:float=event.position.y-_scroll_start.y
+		if absf(distance)>8 or _drag_scrolling:
+			_drag_scrolling=true
+			_ignore_tap_until=Time.get_ticks_msec()+150
+			_game_scroll.scroll_vertical=_scroll_offset-roundi(distance)
+			get_viewport().set_input_as_handled()
+
 func _select_game(id: int) -> void:
+	if Time.get_ticks_msec()<_ignore_tap_until:
+		return
 	lobby.set_selection(id)
 
 func _update_game_card(id: int, host: bool) -> void:
@@ -530,7 +564,10 @@ func _show_series() -> void:
 	_game.set("prefer_reduced_motion", _profile.reduced_motion)
 	_game.party_mode = true
 	_game.roster = lobby.participant_names()
+	if id==7:
+		_game.set("two_vampires",lobby.series.two_vampires)
 	if id==8:
+		_game.set("initial_hand",5 if lobby.series.short_hand else 7)
 		_game.set("full_match",not lobby.series.is_multi_round())
 	if id == 5:
 		_game.set("team_mode",lobby.series.team_archery)
@@ -646,7 +683,10 @@ func _prepare_layout() -> void:
 		title.custom_minimum_size.y = 64
 		title.poster_title = title.poster_title.replace("\n"," ")
 		title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_wrap_page(page)
+		if page!=games:
+			_wrap_page(page)
+		else:
+			page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var profile_card: PanelContainer = editor.get_node("Preview") as PanelContainer
 	var panel: StyleBoxFlat = StyleBoxFlat.new()
 	panel.bg_color = Color("#182dba")
@@ -717,14 +757,21 @@ func _add_audio_setting(title: String, initial: bool, callback: Callable) -> voi
 
 func _prepare_series_ui() -> void:
 	var start_index := _game_cards[0].get_parent().get_index()
-	games.add_child(_game_grid)
-	games.move_child(_game_grid,start_index)
+	games.add_child(_game_scroll)
+	games.move_child(_game_scroll,start_index)
+	_game_scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	_game_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	_game_scroll.scroll_deadzone=8
+	_game_scroll.add_child(_game_grid)
+	_game_grid.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	_game_grid.add_theme_constant_override("h_separation",10)
 	_game_grid.add_theme_constant_override("v_separation",10)
 	for card in _game_cards:
 		var wrapper := card.get_parent() as Control
 		wrapper.reparent(_game_grid,false)
 		wrapper.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for card in _game_cards:
+		card.resized.connect(_layout_game_cards,CONNECT_DEFERRED)
 	_game_grid.resized.connect(_layout_game_cards)
 	_layout_game_cards()
 	_room_plan = _menu_label("", 19)
@@ -784,6 +831,17 @@ func _prepare_series_ui() -> void:
 	contents.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	scroll.add_child(contents)
 	contents.add_child(_bow_rows)
+	for index:int in [6,7]:
+		var rows:=VBoxContainer.new()
+		contents.add_child(rows)
+		_extra_rows[index]=rows
+		_extra_triggers[index]=_settings_trigger(index,GAME_NAMES[index]+" ayarları")
+		var info:="İki vampir seçimi dört kişilik masada geçerli. Daha küçük masalarda bir vampir oynar." if index==6 else "Her el başladığında tüm oyuncular bu sayıda kart alır."
+		rows.add_child(_menu_label(info,18))
+		var button:=_menu_button("")
+		rows.add_child(button)
+		_extra_buttons[index]=button
+		button.pressed.connect(lobby.toggle_game_option.bind(index+1))
 	_topic_rows = VBoxContainer.new()
 	_topic_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_topic_rows.add_theme_constant_override("separation",8)
@@ -833,13 +891,17 @@ func _settings_trigger(index:int, title:String) -> Button:
 	b.offset_top=-23
 	b.offset_bottom=23
 	b.pressed.connect(func() -> void:
+		if Time.get_ticks_msec()<_ignore_tap_until:
+			return
+		for key:int in _extra_rows:
+			_extra_rows[key].visible=key==index
 		_topic_rows.visible=index==3
 		_bow_rows.visible=index==4
 		_dialog_heading.text=GAME_NAMES[index]+" · Ayarlar"
 		_settings_index=index
 		_size_settings()
 		_quiz_dialog.show()
-		var first:=_difficulty_setting if index==3 else _team_button
+		var first:Button=_extra_buttons.get(index,_difficulty_setting if index==3 else _team_button)
 		first.grab_focus()
 	)
 	return b
@@ -857,12 +919,17 @@ func _layout_game_cards() -> void:
 		icon.offset_right = 74 if narrow else 102
 		var title := card.get_node("Name") as Label
 		title.add_theme_font_override("font",preload("res://assets/fonts/BarlowCondensed-ExtraBold.ttf"))
-		title.add_theme_font_size_override("font_size",25 if narrow else 30)
+		var reserved:=60 if card in [_game_cards[3],_game_cards[4],_game_cards[6],_game_cards[7]] else 10
+		var points:=25 if narrow else 30
+		var available:=maxf(90,card.size.x-80-reserved)
+		while points>19 and title.get_theme_font("font").get_string_size(title.text,HORIZONTAL_ALIGNMENT_LEFT,-1,points).x>available:
+			points-=1
+		title.add_theme_font_size_override("font_size",points)
 		for key in ["Name","Subtitle"]:
 			var label := card.get_node(key) as Label
 			label.anchor_left = 0
 			label.offset_left = 80
-			label.offset_right = -60 if card in [_game_cards[3],_game_cards[4]] else -10
+			label.offset_right = -reserved
 			label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 			label.offset_top = 9 if key == "Name" else 46
 		icon.offset_left = 10
@@ -880,6 +947,10 @@ func _refresh_setup() -> void:
 	_setup_done.text = "Lobiye dön →"
 	_quiz_settings.visible = 4 in lobby.series.playlist
 	_bow_settings.visible = 5 in lobby.series.playlist
+	for key:int in _extra_triggers:
+		_extra_triggers[key].visible=(key+1) in lobby.series.playlist
+	_extra_buttons[6].text="Vampir sayısı · %d" % (2 if lobby.series.two_vampires else 1)
+	_extra_buttons[7].text="Başlangıç eli · %d kart" % (5 if lobby.series.short_hand else 7)
 	_team_button.text = "Yay Meydanı · Takımlı (4 kişi)" if lobby.series.team_archery else "Yay Meydanı · Bireysel"
 	var levels: Array[String] = ["Karışık", "Kolay", "Orta", "Zor"]
 	_difficulty_setting.text = "Zorluk · %s" % levels[lobby.series.difficulty]

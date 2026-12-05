@@ -113,6 +113,15 @@ func set_round_setting(rounds: int) -> void:
 		series.round_setting = rounds
 		_update_plan()
 
+func toggle_game_option(id:int) -> void:
+	if state!=State.HOST or starting:
+		return
+	match id:
+		7: series.two_vampires=not series.two_vampires
+		8: series.short_hand=not series.short_hand
+		_: return
+	_update_plan()
+
 func toggle_archery_teams() -> void:
 	if state == State.HOST and not starting:
 		series.team_archery = not series.team_archery

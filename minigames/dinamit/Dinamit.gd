@@ -68,7 +68,6 @@ var _pass_number: int = 0
 var _round_number: int = 0
 var _winner_id: int = -1
 var _scores: Array[int] = [0, 0]
-var _fuse_display_sec: int = -2
 var _fuse_fill: StyleBoxFlat
 var _footer_style: StyleBoxFlat
 var _explosion_effect: Tween
@@ -149,7 +148,6 @@ func _process(delta: float) -> void:
 
 	fuse_remaining = maxf(0.0, fuse_remaining - delta)
 	_refresh_fuse_visuals()
-	update_timer_tick(fuse_remaining)
 
 	if fuse_remaining <= 0.0 and holder_id == PartyNetworkBridge.local_player_id:
 		_pending_result = lobby_tag != 0 or PartyNetworkBridge.is_mock_mode
@@ -375,18 +373,10 @@ func _refresh_ui() -> void:
 
 func _refresh_fuse_visuals() -> void:
 	var burning: bool = artwork.fuse_lit
-	var fraction: float = clampf(fuse_remaining / fuse_total, 0.0, 1.0) if burning else 0.0
-	fuse_bar.value = fraction
-	var seconds: int = ceili(fuse_remaining) if burning else (0 if artwork.exploded else -1)
-	if seconds != _fuse_display_sec:
-		_fuse_display_sec = seconds
-		fuse_value.text = "%d sn" % seconds if seconds >= 0 else "—"
-	var danger: float = 1.0 - smoothstep(0.0, 4.0, fuse_remaining) if burning else 0.0
-	var color: Color = artwork.accent.lerp(HOT, danger)
-	fuse_value.add_theme_color_override("font_color", color)
-	_fuse_fill.bg_color = color
-	artwork.fuse_fraction = fraction
-	artwork.danger = danger
+	fuse_bar.hide()
+	fuse_value.text = "Yanıyor" if burning else "—"
+	artwork.fuse_fraction = 0.8 if burning else 0.0
+	artwork.danger = 0.0
 	artwork.queue_redraw()
 
 func _play_explosion_effect() -> void:

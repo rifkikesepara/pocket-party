@@ -63,11 +63,12 @@ func _process(delta: float) -> void:
 	if not _finished:
 		_remaining = maxf(0.0, _remaining - delta)
 		var seconds: int = ceili(_remaining)
-		_turn_status.text = "Hazırlan · %d sn" % seconds if _counting_down else "Fitil  ·  %d sn" % seconds
-		update_timer_tick(_remaining, 3 if _counting_down else 5)
+		_turn_status.text = "Hazırlan · %d sn" % seconds if _counting_down else "Fitil yanıyor…"
+		if _counting_down:
+			update_timer_tick(_remaining,3)
 		_arena.countdown = seconds if _counting_down else 0
-		_arena.fuse_fraction = clampf(_remaining / _fuse_window, 0.0, 1.0)
-		_arena.danger = 1.0 - clampf(_remaining / 5.0, 0.0, 1.0) if not _counting_down else 0.0
+		_arena.fuse_fraction = 0.8
+		_arena.danger = 0.0
 		_arena.queue_redraw()
 		timer_bar.value = _remaining / (COUNTDOWN if _counting_down else _fuse_window)
 		if host and _remaining == 0.0:
@@ -191,7 +192,7 @@ func _update_turn() -> void:
 	_pass_button.disabled = false
 	_arena.show_swipe = holds
 	_arena.fuse_lit = not _counting_down and not _finished
-	timer_bar.visible = not _finished
+	timer_bar.visible = _counting_down and not _finished
 	var count: int = 0
 	for id: int in roster:
 		count += int((_alive & (1 << id)) != 0)
